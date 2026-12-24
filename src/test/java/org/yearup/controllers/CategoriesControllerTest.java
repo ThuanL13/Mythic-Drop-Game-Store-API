@@ -106,4 +106,30 @@ class CategoriesControllerTest
         // Verify that the service was called exactly once.
         verify(categoryService, times(1)).getAllCategories();
     }
+    @Test
+    void getById_whenExists_shouldReturnCategoryAndStatus200() throws Exception
+    {   // ARRANGE
+        // Create a sample category with an existing ID.
+        Category category = new Category(
+                1, "Console Games", "Games for consoles");
+
+        // Simulate the service finding the requested category.
+        when(categoryService.getById(1)).thenReturn(category);
+
+        // ACT AND ASSERT
+        // Send a simulated GET request for category ID 1.
+        mockMvc.perform(get("/categories/1"))
+
+                // Verify that the request was successful.
+                .andExpect(status().isOk())
+
+                // Verify the returned category's information.
+                .andExpect(jsonPath("$.categoryId").value(1))
+                .andExpect(jsonPath("$.name").value("Console Games"))
+                .andExpect(jsonPath("$.description")
+                        .value("Games for consoles"));
+
+        // Verify that the service received the correct category ID.
+        verify(categoryService, times(1)).getById(1);
+    }
 }

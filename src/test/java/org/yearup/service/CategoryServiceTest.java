@@ -137,4 +137,57 @@ class CategoryServiceTest
         // Verify that the repository was called exactly once.
         verify(categoryRepository, times(1)).findById(categoryId);
     }
+    @Test
+    void create_shouldResetCategoryIdAndReturnSavedCategory()
+    {   // ARRANGE
+        // Simulate a client supplying an existing category ID.
+        Category category = new Category(
+                1,
+                "Test Category",
+                "Temporary category for testing");
+
+        // Simulate the category returned by the database
+        // after a new ID has been generated.
+        Category savedCategory = new Category(
+                4,
+                "Test Category",
+                "Temporary category for testing");
+
+        // Simulate the repository saving the category.
+        when(categoryRepository.save(any(Category.class))).thenAnswer(invocation -> {
+
+                    // Retrieve the category passed to save().
+                    Category categoryToSave = invocation.getArgument(0);
+
+                    // Verify the ID was reset before saving.
+                    assertEquals(0, categoryToSave.getCategoryId());
+
+                    // Verify the original information was preserved.
+                    assertEquals("Test Category",
+                            categoryToSave.getName());
+
+                    assertEquals("Temporary category for testing",
+                            categoryToSave.getDescription());
+
+                    // Return the simulated saved category.
+                    return savedCategory;
+                });
+
+        // ACT
+        // Call the service method being tested.
+        Category result = categoryService.create(category);
+
+        // ASSERT
+        // Verify the returned category is the saved category.
+        assertSame(savedCategory, result);
+
+        // Verify the generated ID and category information.
+        assertEquals(4, result.getCategoryId());
+        assertEquals("Test Category", result.getName());
+        assertEquals("Temporary category for testing",
+                result.getDescription());
+
+        // Verify the repository saved the category exactly once.
+        verify(categoryRepository, times(1)).save(category);
+    }
 }

@@ -210,5 +210,31 @@ class CategoriesControllerTest
         inOrder.verify(categoryService).getById(1);
         inOrder.verify(productService).listByCategoryId(1);
     }
+    @Test
+    void getProductsById_whenCategoryNotExists_shouldReturnStatus404() throws Exception
+    {   // ARRANGE
+        // Use a category ID that does not exist.
+        int categoryId = 9999;
 
+        // Simulate the service throwing a 404 exception
+        // when the requested category cannot be found.
+        when(categoryService.getById(categoryId))
+                .thenThrow(new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Category not found"));
+
+        // ACT AND ASSERT
+        // Send a simulated GET request for products
+        // belonging to the nonexistent category.
+        mockMvc.perform(get("/categories/{id}/products", categoryId))
+
+                // Verify that the response is HTTP 404 Not Found.
+                .andExpect(status().isNotFound());
+
+        // Verify that the controller attempted to validate the category.
+        verify(categoryService, times(1)).getById(categoryId);
+
+        // Verify that no product retrieval was attempted
+        // because the category does not exist.
+        verifyNoInteractions(productService);
+    }
 }

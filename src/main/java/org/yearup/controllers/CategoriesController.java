@@ -41,12 +41,15 @@ public class CategoriesController
         // Retrieve and return all categories through the service.
         return categoryService.getAllCategories();
     }
-
-    // add the appropriate annotation for a get action
+    // Handles GET requests for a specific category ID.
+    @GetMapping("/{id}")
+    // Allows anyone to access this endpoint.
+    @PreAuthorize("permitAll()")
     public Category getById(@PathVariable int id)
     {
-        // get the category by id
-        return null;
+        // Retrieve the category using the ID from the URL.
+        // The service throws a 404 if the category does not exist.
+        return categoryService.getById(id);
     }
 
     // the url to return all products in category 1 would look like this

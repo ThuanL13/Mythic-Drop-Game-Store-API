@@ -14,6 +14,8 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 import java.util.Optional;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 // Enable Mockito support for JUnit 6.
 @ExtendWith(MockitoExtension.class)
@@ -108,5 +110,31 @@ class CategoryServiceTest
 
         // Verify that the repository was called exactly once.
         verify(categoryRepository, times(1)).findById(1);
+    }
+    @Test
+    void getById_whenNotExists_shouldThrowNotFoundException()
+    {   // ARRANGE
+        // Use an ID that does not exist in the repository.
+        int categoryId = 9999;
+
+        // Simulate the repository finding no matching category.
+        when(categoryRepository.findById(categoryId))
+                .thenReturn(Optional.empty());
+
+        // ACT
+        // Call the service and capture the expected exception.
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> categoryService.getById(categoryId));
+
+        // ASSERT
+        // Verify that the exception contains a 404 status.
+        assertEquals(HttpStatus.NOT_FOUND, exception.getStatusCode());
+
+        // Verify that the exception contains the correct reason.
+        assertEquals("Category not found", exception.getReason());
+
+        // Verify that the repository was called exactly once.
+        verify(categoryRepository, times(1)).findById(categoryId);
     }
 }

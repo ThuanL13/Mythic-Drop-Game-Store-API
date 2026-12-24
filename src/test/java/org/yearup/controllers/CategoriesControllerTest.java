@@ -11,6 +11,8 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.yearup.models.Category;
 import org.yearup.service.CategoryService;
 import org.yearup.service.ProductService;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -131,5 +133,26 @@ class CategoriesControllerTest
 
         // Verify that the service received the correct category ID.
         verify(categoryService, times(1)).getById(1);
+    }
+    @Test
+    void getById_whenNotExists_shouldReturnStatus404() throws Exception
+    {   // ARRANGE
+        // Use a category ID that does not exist.
+        int categoryId = 9999;
+
+        // Simulate the service throwing a 404 exception.
+        when(categoryService.getById(categoryId))
+                .thenThrow(new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Category not found"));
+
+        // ACT AND ASSERT
+        // Send a simulated GET request for the missing category.
+        mockMvc.perform(get("/categories/{id}", categoryId))
+
+                // Verify that the HTTP response is 404 Not Found.
+                .andExpect(status().isNotFound());
+
+        // Verify that the service received the correct category ID.
+        verify(categoryService, times(1)).getById(categoryId);
     }
 }

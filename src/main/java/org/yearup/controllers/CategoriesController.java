@@ -1,9 +1,10 @@
 package org.yearup.controllers;
 
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.*;
 import org.yearup.models.Category;
 import org.yearup.models.Product;
 import org.yearup.service.CategoryService;
@@ -11,17 +12,26 @@ import org.yearup.service.ProductService;
 
 import java.util.List;
 
-// add the annotations to make this a REST controller
-// add the annotation to make this controller the endpoint for the following url
-    // http://localhost:8080/categories
-// add annotation to allow cross site origin requests
+// Identifies this class as a REST controller.
+@RestController
+// Sets the base URL for all category endpoints.
+@RequestMapping("/categories")
+// Allows the frontend to communicate with this controller.
+@CrossOrigin
 public class CategoriesController
 {
-    private CategoryService categoryService;
-    private ProductService productService;
+    // Dependencies needed by the controller.
+    private final CategoryService categoryService;
+    private final ProductService productService;
 
-
-    // create an Autowired constructor to inject the categoryService and productService
+    // Spring automatically injects both services.
+    @Autowired
+    public CategoriesController(CategoryService categoryService,
+                                ProductService productService)
+    {
+        this.categoryService = categoryService;
+        this.productService = productService;
+    }
 
     // add the appropriate annotation for a get action
     public List<Category> getAll()

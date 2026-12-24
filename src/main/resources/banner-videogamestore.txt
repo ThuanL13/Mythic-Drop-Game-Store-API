@@ -29,5 +29,5 @@ ${AnsiColor.YELLOW}
 | '-------' || '---------' || '---------' || '-------' || '-------' |
  '---------'  '-----------'  '-----------'  '---------'  '---------'
 
-              ::  Capstone REST API  ::  Active DB: videogamestore  ::
+       ::  Capstone REST API  ::  Active DB: videogamestore  ::
 ${AnsiColor.DEFAULT}

@@ -80,12 +80,13 @@ public class CategoriesController
         // to the service layer.
         return categoryService.update(categoryId, category);
     }
-
-    // add annotation to call this method for a DELETE action - the url path must include the categoryId
-    // add annotation to ensure that only an ADMIN can call this function
-    public ResponseEntity<Void> deleteCategory(@PathVariable int id)
+    @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteCategory(@PathVariable("id") int categoryId)
     {
-        // delete the category by id and return status 204 No Content
-        return null;
+        // Pass the category ID to the service layer
+        // to remove the existing category from the database.
+        categoryService.delete(categoryId);
     }
 }

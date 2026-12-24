@@ -32,12 +32,14 @@ public class CategoriesController
         this.categoryService = categoryService;
         this.productService = productService;
     }
-
-    // add the appropriate annotation for a get action
+    // Handles GET requests to /categories.
+    @GetMapping
+    // Allows everyone to view categories without logging in.
+    @PreAuthorize("permitAll()")
     public List<Category> getAll()
     {
-        // find and return all categories
-        return null;
+        // Retrieve and return all categories through the service.
+        return categoryService.getAllCategories();
     }
 
     // add the appropriate annotation for a get action

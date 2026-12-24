@@ -13,6 +13,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
+import java.util.Optional;
 
 // Enable Mockito support for JUnit 6.
 @ExtendWith(MockitoExtension.class)
@@ -80,5 +81,32 @@ class CategoryServiceTest
 
         // Verify that the repository was called exactly once.
         verify(categoryRepository, times(1)).findAll();
+    }
+    @Test
+    void getById_whenExists_shouldReturnCategory()
+    {   // ARRANGE
+        // Create a sample category with an existing ID.
+        Category category = new Category(
+                1, "Console Games", "Games for consoles");
+
+        // Simulate the repository finding the requested category.
+        when(categoryRepository.findById(1))
+                .thenReturn(Optional.of(category));
+
+        // ACT
+        // Retrieve the category using its ID.
+        Category result = categoryService.getById(1);
+
+        // ASSERT
+        // Verify that a category was returned.
+        assertNotNull(result);
+
+        // Verify that the category contains the expected information.
+        assertEquals(1, result.getCategoryId());
+        assertEquals("Console Games", result.getName());
+        assertEquals("Games for consoles", result.getDescription());
+
+        // Verify that the repository was called exactly once.
+        verify(categoryRepository, times(1)).findById(1);
     }
 }

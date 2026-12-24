@@ -1,0 +1,86 @@
+package org.yearup.controllers;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.yearup.models.Category;
+import org.yearup.service.CategoryService;
+import org.yearup.service.ProductService;
+
+import java.util.List;
+
+import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+@ExtendWith(MockitoExtension.class)
+class CategoriesControllerTest
+{
+    // Mock the services so the controller can be tested independently.
+    @Mock
+    private CategoryService categoryService;
+
+    @Mock
+    private ProductService productService;
+
+    // Inject the mocked services into the real controller.
+    @InjectMocks
+    private CategoriesController categoriesController;
+
+    // Simulate HTTP requests without starting the application.
+    private MockMvc mockMvc;
+
+    @BeforeEach
+    void setUp()
+    {
+        // Configure MockMvc before each test.
+        mockMvc = MockMvcBuilders
+                .standaloneSetup(categoriesController)
+                .build();
+    }
+    @Test
+    void getAll_shouldReturnCategoriesAndStatus200() throws Exception
+    {   // ARRANGE
+        // Create sample categories for the HTTP response.
+        Category consoleGames = new Category(
+                1, "Console Games", "Games for consoles");
+
+        Category pcGames = new Category(
+                2, "PC Games", "Games for PC");
+
+        Category accessories = new Category(
+                3, "Gaming Accessories", "Gaming equipment");
+
+        // Configure the mocked service to return three categories.
+        when(categoryService.getAllCategories())
+                .thenReturn(List.of(consoleGames, pcGames, accessories));
+
+        // ACT AND ASSERT
+        // Send a simulated GET request and verify the response.
+        mockMvc.perform(get("/categories"))
+
+                // Verify that the HTTP status is 200 OK.
+                .andExpect(status().isOk())
+
+                // Verify that the response contains three categories.
+                .andExpect(jsonPath("$.length()").value(3))
+
+                // Verify the first category's information.
+                .andExpect(jsonPath("$[0].categoryId").value(1))
+                .andExpect(jsonPath("$[0].name").value("Console Games"))
+                .andExpect(jsonPath("$[0].description").value("Games for consoles"))
+
+                // Verify the remaining category names.
+                .andExpect(jsonPath("$[1].name").value("PC Games"))
+                .andExpect(jsonPath("$[2].name").value("Gaming Accessories"));
+
+        // Verify that the controller called the service exactly once.
+        verify(categoryService, times(1)).getAllCategories();
+    }
+
+}

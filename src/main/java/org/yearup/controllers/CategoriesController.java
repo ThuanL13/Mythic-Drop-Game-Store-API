@@ -62,22 +62,24 @@ public class CategoriesController
         // Retrieve all products belonging to that category.
         return productService.listByCategoryId(categoryId);
     }
-    // add annotation to call this method for a POST action
-    // add annotation to ensure that only an ADMIN can call this function
-    public ResponseEntity<Category> addCategory(@RequestBody Category category)
+    @PostMapping
+    @PreAuthorize("hasRole('ADMIN')")
+    @ResponseStatus(HttpStatus.CREATED)
+    public Category addCategory(@RequestBody Category category)
     {
-        // insert the category and return it with status 201 Created
-        return null;
+        // Pass the new category to the service layer
+        // so it can be saved to the database.
+        return categoryService.create(category);
     }
-
-    // add annotation to call this method for a PUT (update) action - the url path must include the categoryId
-    // add annotation to ensure that only an ADMIN can call this function
-    public Category updateCategory(@PathVariable int id, @RequestBody Category category)
+    @PutMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    public Category updateCategory(@PathVariable("id") int categoryId,
+                                   @RequestBody Category category)
     {
-        // update the category by id and return the updated category (200 OK)
-        return null;
+        // Pass the category ID and updated information
+        // to the service layer.
+        return categoryService.update(categoryId, category);
     }
-
 
     // add annotation to call this method for a DELETE action - the url path must include the categoryId
     // add annotation to ensure that only an ADMIN can call this function

@@ -41,14 +41,14 @@ public class CategoryService
     }
     public Category update(int categoryId, Category category)
     {
-        // Retrieve the existing category from the database.
+        // Find the existing category or throw a 404 exception.
         Category existingCategory = getById(categoryId);
 
-        // Update the existing category's fields.
+        // Update the existing category's information.
         existingCategory.setName(category.getName());
         existingCategory.setDescription(category.getDescription());
 
-        // Save and return the updated category.
+        // Save the updated category to the database.
         return categoryRepository.save(existingCategory);
     }
     public void delete(int categoryId)

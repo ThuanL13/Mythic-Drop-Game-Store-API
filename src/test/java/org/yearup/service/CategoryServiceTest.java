@@ -61,4 +61,24 @@ class CategoryServiceTest
         // Verify that findAll() was called exactly once.
         verify(categoryRepository, times(1)).findAll();
     }
+    @Test
+    void getAllCategories_whenEmpty_shouldReturnEmptyList()
+    {   // ARRANGE
+        // Simulate a database containing no categories.
+        when(categoryRepository.findAll()).thenReturn(List.of());
+
+        // ACT
+        // Call the actual service method.
+        List<Category> result = categoryService.getAllCategories();
+
+        // ASSERT
+        // Verify that the returned list is not null.
+        assertNotNull(result);
+
+        // Verify that the returned list contains no categories.
+        assertTrue(result.isEmpty());
+
+        // Verify that the repository was called exactly once.
+        verify(categoryRepository, times(1)).findAll();
+    }
 }

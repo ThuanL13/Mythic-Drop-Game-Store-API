@@ -13,6 +13,8 @@ import org.yearup.service.CategoryService;
 import org.yearup.service.ProductService;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
+import org.yearup.models.Product;
+import org.mockito.InOrder;
 
 import java.util.List;
 
@@ -155,4 +157,58 @@ class CategoriesControllerTest
         // Verify that the service received the correct category ID.
         verify(categoryService, times(1)).getById(categoryId);
     }
+    @Test
+    void getProductsById_whenCategoryExists_shouldReturnProductsAndStatus200() throws Exception
+    {   // ARRANGE
+        // Create an existing category.
+        Category category = new Category(
+                1, "Console Games", "Games for consoles");
+
+        // Create sample products belonging to the category.
+        Product product1 = new Product();
+        product1.setProductId(1);
+        product1.setName("The Legend of Zelda: Breath of the Wild");
+        product1.setCategoryId(1);
+
+        Product product2 = new Product();
+        product2.setProductId(2);
+        product2.setName("Super Mario Odyssey");
+        product2.setCategoryId(1);
+
+        // Simulate the service finding the requested category.
+        when(categoryService.getById(1)).thenReturn(category);
+
+        // Simulate the service returning products in that category.
+        when(productService.listByCategoryId(1))
+                .thenReturn(List.of(product1, product2));
+
+        // ACT AND ASSERT
+        // Send a simulated GET request for products in category 1.
+        mockMvc.perform(get("/categories/1/products"))
+
+                // Verify that the request was successful.
+                .andExpect(status().isOk())
+
+                // Verify that two products were returned.
+                .andExpect(jsonPath("$.length()").value(2))
+
+                // Verify the first product's information.
+                .andExpect(jsonPath("$[0].productId").value(1))
+                .andExpect(jsonPath("$[0].name")
+                        .value("The Legend of Zelda: Breath of the Wild"))
+                .andExpect(jsonPath("$[0].categoryId").value(1))
+
+                // Verify the second product's information.
+                .andExpect(jsonPath("$[1].productId").value(2))
+                .andExpect(jsonPath("$[1].name")
+                        .value("Super Mario Odyssey"))
+                .andExpect(jsonPath("$[1].categoryId").value(1));
+
+        // Verify that the category is validated before retrieving products.
+        InOrder inOrder = inOrder(categoryService, productService);
+
+        inOrder.verify(categoryService).getById(1);
+        inOrder.verify(productService).listByCategoryId(1);
+    }
+
 }

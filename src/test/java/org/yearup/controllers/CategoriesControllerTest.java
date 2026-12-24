@@ -82,5 +82,28 @@ class CategoriesControllerTest
         // Verify that the controller called the service exactly once.
         verify(categoryService, times(1)).getAllCategories();
     }
+    @Test
+    void getAll_whenEmpty_shouldReturnEmptyArrayAndStatus200()
+            throws Exception
+    {   // ARRANGE
+        // Simulate a service returning no categories.
+        when(categoryService.getAllCategories())
+                .thenReturn(List.of());
 
+        // ACT AND ASSERT
+        // Send a simulated GET request.
+        mockMvc.perform(get("/categories"))
+
+                // Verify that the request was successful.
+                .andExpect(status().isOk())
+
+                // Verify that the response is a JSON array.
+                .andExpect(jsonPath("$").isArray())
+
+                // Verify that the array contains no categories.
+                .andExpect(jsonPath("$.length()").value(0));
+
+        // Verify that the service was called exactly once.
+        verify(categoryService, times(1)).getAllCategories();
+    }
 }

@@ -317,4 +317,35 @@ class CategoryServiceTest
         // Verify that no additional repository operations occurred.
         verifyNoMoreInteractions(categoryRepository);
     }
+    @Test
+    void delete_whenNotExists_shouldThrowNotFoundException()
+    {   // Arrange
+        // Use a category ID that does not exist.
+        int categoryId = 9999;
+
+        // Simulate the repository finding no matching category.
+        when(categoryRepository.findById(categoryId))
+                .thenReturn(Optional.empty());
+
+        // Act
+        // Attempt to delete the nonexistent category
+        // and capture the exception.
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> categoryService.delete(categoryId)
+        );
+
+        // Assert
+        // Verify that the exception contains a 404 status.
+        assertEquals(HttpStatus.NOT_FOUND, exception.getStatusCode());
+
+        // Verify that the correct error message is returned.
+        assertEquals("Category not found", exception.getReason());
+
+        // Verify that the repository searched for the category.
+        verify(categoryRepository).findById(categoryId);
+
+        // Verify that no deletion was attempted.
+        verify(categoryRepository, never()).delete(any(Category.class));
+    }
 }

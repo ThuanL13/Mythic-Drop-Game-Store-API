@@ -1,0 +1,76 @@
+package org.yearup.service;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.yearup.models.Product;
+import org.yearup.repository.ProductRepository;
+
+import java.math.BigDecimal;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+class ProductServiceTest
+{
+    // Mock the repository so the tests do not use
+    // the actual MySQL database.
+    @Mock
+    private ProductRepository productRepository;
+
+    // Inject the mocked repository into ProductService.
+    @InjectMocks
+    private ProductService productService;
+
+    @Test
+    void search_whenNoFilters_shouldReturnAllProducts()
+    {
+        // Arrange: Create a featured product.
+        Product featuredProduct = new Product();
+        featuredProduct.setProductId(1);
+        featuredProduct.setName("Featured Console Game");
+        featuredProduct.setPrice(new BigDecimal("59.99"));
+        featuredProduct.setCategoryId(1);
+        featuredProduct.setSubCategory("Adventure");
+        featuredProduct.setFeatured(true);
+
+        // Arrange: Create a non-featured product.
+        Product nonFeaturedProduct = new Product();
+        nonFeaturedProduct.setProductId(2);
+        nonFeaturedProduct.setName("Non-Featured PC Game");
+        nonFeaturedProduct.setPrice(new BigDecimal("39.99"));
+        nonFeaturedProduct.setCategoryId(2);
+        nonFeaturedProduct.setSubCategory("Action");
+        nonFeaturedProduct.setFeatured(false);
+
+        // Mock the repository to return both products.
+        when(productRepository.findAll())
+                .thenReturn(List.of(
+                        featuredProduct,
+                        nonFeaturedProduct
+                ));
+
+        // Act: Search without applying any filters.
+        List<Product> result =
+                productService.search(null, null, null, null);
+
+        // Assert: Both products should be returned,
+        // regardless of their featured status.
+        assertNotNull(result);
+        assertEquals(2, result.size());
+
+        assertTrue(result.contains(featuredProduct));
+        assertTrue(result.contains(nonFeaturedProduct));
+
+        // Verify that all products were retrieved once.
+        verify(productRepository, times(1)).findAll();
+
+        // Verify that no category filter was applied.
+        verify(productRepository, never())
+                .findByCategoryId(anyInt());
+    }
+}

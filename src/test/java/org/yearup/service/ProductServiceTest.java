@@ -498,4 +498,52 @@ class ProductServiceTest
         // Verify that retrieving all products was unnecessary.
         verify(productRepository, never()).findAll();
     }
+    @Test
+    void search_whenNoProductsMatch_shouldReturnEmptyList()
+    {   // Arrange: Set a maximum price that no products satisfy.
+        BigDecimal maxPrice = new BigDecimal("10.00");
+
+        // Create a featured product above the maximum price.
+        Product budgetProduct = new Product();
+        budgetProduct.setProductId(1);
+        budgetProduct.setName("Budget Game");
+        budgetProduct.setPrice(new BigDecimal("19.99"));
+        budgetProduct.setFeatured(true);
+
+        // Create a non-featured product above the maximum price.
+        Product standardProduct = new Product();
+        standardProduct.setProductId(2);
+        standardProduct.setName("Standard Game");
+        standardProduct.setPrice(new BigDecimal("39.99"));
+        standardProduct.setFeatured(false);
+
+        // Create another featured product above the maximum price.
+        Product premiumProduct = new Product();
+        premiumProduct.setProductId(3);
+        premiumProduct.setName("Premium Game");
+        premiumProduct.setPrice(new BigDecimal("59.99"));
+        premiumProduct.setFeatured(true);
+
+        // Mock the repository to return all three products.
+        when(productRepository.findAll()).thenReturn(List.of(
+                        budgetProduct,
+                        standardProduct,
+                        premiumProduct));
+
+        // Act: Search for products costing $10.00 or less.
+        List<Product> result = productService.search(null, null,
+                maxPrice, null);
+
+        // Assert: The result should never be null.
+        assertNotNull(result);
+
+        // Verify that no products match the search criteria.
+        assertTrue(result.isEmpty());
+
+        // Verify that all products were retrieved once.
+        verify(productRepository, times(1)).findAll();
+
+        // Verify that no category filter was applied.
+        verify(productRepository, never()).findByCategoryId(anyInt());
+    }
 }

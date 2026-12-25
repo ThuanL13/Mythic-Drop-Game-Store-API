@@ -413,4 +413,34 @@ class CategoriesControllerTest
         assertEquals("Updated category description",
                 capturedCategory.getDescription());
     }
+    @Test
+    void deleteCategory_whenExists_shouldReturnStatus204() throws Exception
+    {   // ARRANGE
+        // Identify the category we want to delete.
+        int categoryId = 4;
+
+        // Simulate successful category deletion.
+        doNothing().when(categoryService).delete(categoryId);
+
+        // ACT AND ASSERT
+        // Send a simulated DELETE request to the controller.
+        mockMvc.perform(delete("/categories/{id}", categoryId))
+
+                // Verify HTTP 204 No Content.
+                .andExpect(status().isNoContent())
+
+                // Verify that the response body is empty.
+                .andExpect(content().string(""));
+
+        // Verify that the service was called exactly once
+        // with the correct category ID.
+        verify(categoryService, times(1))
+                .delete(categoryId);
+
+        // Verify that no additional service operations occurred.
+        verifyNoMoreInteractions(categoryService);
+
+        // Verify that the ProductService was not used.
+        verifyNoInteractions(productService);
+    }
 }

@@ -285,4 +285,36 @@ class CategoryServiceTest
         verify(categoryRepository, never())
                 .save(any(Category.class));
     }
+    @Test
+    void delete_whenExists_shouldDeleteExistingCategory()
+    {   // ARRANGE
+        // Identify the category we want to delete.
+        int categoryId = 4;
+
+        // Simulate an existing category in the database.
+        Category existingCategory = new Category(
+                categoryId,
+                "Test Category",
+                "Temporary category for testing");
+
+        // Simulate the repository finding the category.
+        when(categoryRepository.findById(categoryId))
+                .thenReturn(Optional.of(existingCategory));
+
+        // ACT
+        // Call the service method being tested.
+        categoryService.delete(categoryId);
+
+        // ASSERT
+        // Verify that the correct category was retrieved.
+        verify(categoryRepository, times(1))
+                .findById(categoryId);
+
+        // Verify that the exact existing category was deleted.
+        verify(categoryRepository, times(1))
+                .delete(same(existingCategory));
+
+        // Verify that no additional repository operations occurred.
+        verifyNoMoreInteractions(categoryRepository);
+    }
 }

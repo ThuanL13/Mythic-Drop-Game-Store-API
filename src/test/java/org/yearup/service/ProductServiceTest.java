@@ -319,4 +319,86 @@ class ProductServiceTest
         // Verify that no category filter was applied.
         verify(productRepository, never()).findByCategoryId(anyInt());
     }
+    @Test
+    void search_whenSubCategoryProvided_shouldMatchIgnoringCase()
+    {   // Arrange: Set the requested subcategory.
+        String subCategory = "Adventure";
+
+        // Create a featured product with matching capitalization.
+        Product adventureProduct = new Product();
+        adventureProduct.setProductId(1);
+        adventureProduct.setName("Adventure Game");
+        adventureProduct.setPrice(new BigDecimal("59.99"));
+        adventureProduct.setSubCategory("Adventure");
+        adventureProduct.setFeatured(true);
+
+        // Create a non-featured product with lowercase subcategory.
+        Product openWorldProduct = new Product();
+        openWorldProduct.setProductId(2);
+        openWorldProduct.setName("Open World Game");
+        openWorldProduct.setPrice(new BigDecimal("39.99"));
+        openWorldProduct.setSubCategory("adventure");
+        openWorldProduct.setFeatured(false);
+
+        // Create a non-featured product with uppercase subcategory.
+        Product fantasyProduct = new Product();
+        fantasyProduct.setProductId(3);
+        fantasyProduct.setName("Fantasy Game");
+        fantasyProduct.setPrice(new BigDecimal("49.99"));
+        fantasyProduct.setSubCategory("ADVENTURE");
+        fantasyProduct.setFeatured(false);
+
+        // Create a featured product with a different subcategory.
+        Product racingProduct = new Product();
+        racingProduct.setProductId(4);
+        racingProduct.setName("Racing Game");
+        racingProduct.setPrice(new BigDecimal("29.99"));
+        racingProduct.setSubCategory("Racing");
+        racingProduct.setFeatured(true);
+
+        // Create a non-featured product with a different subcategory.
+        Product strategyProduct = new Product();
+        strategyProduct.setProductId(5);
+        strategyProduct.setName("Strategy Game");
+        strategyProduct.setPrice(new BigDecimal("19.99"));
+        strategyProduct.setSubCategory("Strategy");
+        strategyProduct.setFeatured(false);
+
+        // Mock the repository to return all five products.
+        when(productRepository.findAll()).thenReturn(List.of(
+                        adventureProduct,
+                        openWorldProduct,
+                        fantasyProduct,
+                        racingProduct,
+                        strategyProduct));
+
+        // Act: Search using only the subcategory filter.
+        List<Product> result = productService.search(null, null,
+                null, subCategory);
+
+        // Assert: Exactly three products should match.
+        assertNotNull(result);
+        assertEquals(3, result.size());
+
+        // Verify that matching products are included
+        // regardless of capitalization or featured status.
+        assertTrue(result.contains(adventureProduct));
+        assertTrue(result.contains(openWorldProduct));
+        assertTrue(result.contains(fantasyProduct));
+
+        // Verify that unrelated subcategories are excluded.
+        assertFalse(result.contains(racingProduct));
+        assertFalse(result.contains(strategyProduct));
+
+        // Verify that every returned product matches
+        // the requested subcategory without case sensitivity.
+        assertTrue(result.stream().allMatch(product ->
+                        subCategory.equalsIgnoreCase(product.getSubCategory())));
+
+        // Verify that all products were retrieved once.
+        verify(productRepository, times(1)).findAll();
+
+        // Verify that no category filter was applied.
+        verify(productRepository, never()).findByCategoryId(anyInt());
+    }
 }

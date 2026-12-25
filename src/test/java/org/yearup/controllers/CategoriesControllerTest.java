@@ -300,4 +300,67 @@ class CategoriesControllerTest
         assertEquals("Temporary category for testing",
                 capturedCategory.getDescription());
     }
+    @Test
+    void updateCategory_whenExists_shouldReturnUpdatedCategoryAndStatus200()
+            throws Exception
+    {   // ARRANGE
+        // Identify the category we want to update.
+        int categoryId = 4;
+
+        // Simulate the updated category returned by the service.
+        Category updatedCategory = new Category(
+                categoryId,
+                "Updated Test Category",
+                "Updated category description");
+
+        // Simulate the service updating the existing category.
+        when(categoryService.update(
+                eq(categoryId), any(Category.class)))
+                .thenReturn(updatedCategory);
+
+        // Create the JSON request body.
+        // Use a different ID to distinguish the request body
+        // from the category ID supplied in the URL.
+        String requestBody = """
+            {
+                "categoryId": 999,
+                "name": "Updated Test Category",
+                "description": "Updated category description"
+            }
+            """;
+
+        // ACT AND ASSERT
+        // Send a simulated PUT request to the controller.
+        mockMvc.perform(put("/categories/{id}", categoryId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(requestBody))
+
+                // Verify HTTP 200 OK.
+                .andExpect(status().isOk())
+
+                // Verify the returned category information.
+                .andExpect(jsonPath("$.categoryId").value(4))
+                .andExpect(jsonPath("$.name")
+                        .value("Updated Test Category"))
+                .andExpect(jsonPath("$.description")
+                        .value("Updated category description"));
+
+        // Capture the category passed to the service.
+        ArgumentCaptor<Category> categoryCaptor =
+                ArgumentCaptor.forClass(Category.class);
+
+        // Verify the correct URL ID and capture the request body.
+        verify(categoryService, times(1))
+                .update(eq(categoryId), categoryCaptor.capture());
+
+        // Retrieve the captured category object.
+        Category capturedCategory = categoryCaptor.getValue();
+
+        // Verify the JSON request body was converted correctly.
+        assertEquals(999, capturedCategory.getCategoryId());
+        assertEquals("Updated Test Category",
+                capturedCategory.getName());
+        assertEquals("Updated category description",
+                capturedCategory.getDescription());
+    }
 }

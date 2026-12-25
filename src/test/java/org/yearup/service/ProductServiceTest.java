@@ -401,4 +401,101 @@ class ProductServiceTest
         // Verify that no category filter was applied.
         verify(productRepository, never()).findByCategoryId(anyInt());
     }
+    @Test
+    void search_whenAllFiltersProvided_shouldReturnOnlyMatchingProducts()
+    {   // Arrange: Set all four search filters.
+        int categoryId = 1;
+        BigDecimal minPrice = new BigDecimal("30.00");
+        BigDecimal maxPrice = new BigDecimal("60.00");
+        String subCategory = "Adventure";
+
+        // Create a featured product matching all filters.
+        Product adventureProduct = new Product();
+        adventureProduct.setProductId(1);
+        adventureProduct.setName("Adventure Game");
+        adventureProduct.setCategoryId(categoryId);
+        adventureProduct.setPrice(new BigDecimal("49.99"));
+        adventureProduct.setSubCategory("Adventure");
+        adventureProduct.setFeatured(true);
+
+        // Create a non-featured product matching all filters.
+        Product fantasyProduct = new Product();
+        fantasyProduct.setProductId(2);
+        fantasyProduct.setName("Fantasy Game");
+        fantasyProduct.setCategoryId(categoryId);
+        fantasyProduct.setPrice(new BigDecimal("39.99"));
+        fantasyProduct.setSubCategory("adventure");
+        fantasyProduct.setFeatured(false);
+
+        // Create a product below the minimum price.
+        Product budgetProduct = new Product();
+        budgetProduct.setProductId(3);
+        budgetProduct.setName("Budget Game");
+        budgetProduct.setCategoryId(categoryId);
+        budgetProduct.setPrice(new BigDecimal("19.99"));
+        budgetProduct.setSubCategory("Adventure");
+        budgetProduct.setFeatured(true);
+
+        // Create a product above the maximum price.
+        Product premiumProduct = new Product();
+        premiumProduct.setProductId(4);
+        premiumProduct.setName("Premium Game");
+        premiumProduct.setCategoryId(categoryId);
+        premiumProduct.setPrice(new BigDecimal("69.99"));
+        premiumProduct.setSubCategory("Adventure");
+        premiumProduct.setFeatured(false);
+
+        // Create a product with a different subcategory.
+        Product racingProduct = new Product();
+        racingProduct.setProductId(5);
+        racingProduct.setName("Racing Game");
+        racingProduct.setCategoryId(categoryId);
+        racingProduct.setPrice(new BigDecimal("49.99"));
+        racingProduct.setSubCategory("Racing");
+        racingProduct.setFeatured(true);
+
+        // Mock the repository to return only products
+        // belonging to the selected category.
+        when(productRepository.findByCategoryId(categoryId)).thenReturn(List.of(
+                        adventureProduct,
+                        fantasyProduct,
+                        budgetProduct,
+                        premiumProduct,
+                        racingProduct));
+
+        // Act: Search using all four filters simultaneously.
+        List<Product> result = productService.search(
+                        categoryId,
+                        minPrice,
+                        maxPrice,
+                        subCategory);
+
+        // Assert: Exactly two products should match.
+        assertNotNull(result);
+        assertEquals(2, result.size());
+
+        // Verify that both matching products are included,
+        // regardless of their featured status.
+        assertTrue(result.contains(adventureProduct));
+        assertTrue(result.contains(fantasyProduct));
+
+        // Verify that products failing any filter are excluded.
+        assertFalse(result.contains(budgetProduct));
+        assertFalse(result.contains(premiumProduct));
+        assertFalse(result.contains(racingProduct));
+
+        // Verify that every returned product satisfies
+        // all four search conditions.
+        assertTrue(result.stream().allMatch(product -> product.getCategoryId() == categoryId
+                && product.getPrice().compareTo(minPrice) >= 0
+                && product.getPrice().compareTo(maxPrice) <= 0
+                && subCategory.equalsIgnoreCase(
+                        product.getSubCategory())));
+
+        // Verify that the correct category was retrieved.
+        verify(productRepository, times(1)).findByCategoryId(categoryId);
+
+        // Verify that retrieving all products was unnecessary.
+        verify(productRepository, never()).findAll();
+    }
 }

@@ -190,4 +190,57 @@ class CategoryServiceTest
         // Verify the repository saved the category exactly once.
         verify(categoryRepository, times(1)).save(category);
     }
+    @Test
+    void update_whenExists_shouldUpdateCategoryAndPreserveId()
+    {   // ARRANGE
+        // Identify the category we want to update.
+        int categoryId = 1;
+
+        // Simulate the existing category in the database.
+        Category existingCategory = new Category(
+                categoryId,
+                "Console Games",
+                "Games for consoles");
+
+        // Simulate the updated information from the client.
+        // Use a different ID to verify it is ignored.
+        Category updatedCategory = new Category(
+                999,
+                "Updated Console Games",
+                "Updated console games description");
+
+        // Simulate finding the existing category.
+        when(categoryRepository.findById(categoryId))
+                .thenReturn(Optional.of(existingCategory));
+
+        // Simulate saving the updated category.
+        when(categoryRepository.save(existingCategory))
+                .thenReturn(existingCategory);
+
+        // ACT
+        // Call the service method being tested.
+        Category result = categoryService.update(
+                categoryId, updatedCategory);
+
+        // ASSERT
+        // Verify the original category object is returned.
+        assertSame(existingCategory, result);
+
+        // Verify the original category ID is preserved.
+        assertEquals(categoryId, result.getCategoryId());
+
+        // Verify the name and description were updated.
+        assertEquals("Updated Console Games", result.getName());
+
+        assertEquals("Updated console games description",
+                result.getDescription());
+
+        // Verify that the correct category was retrieved.
+        verify(categoryRepository, times(1))
+                .findById(categoryId);
+
+        // Verify that the existing category was saved.
+        verify(categoryRepository, times(1))
+                .save(same(existingCategory));
+    }
 }

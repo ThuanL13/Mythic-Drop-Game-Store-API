@@ -126,4 +126,60 @@ class ProductServiceTest
         // Verify that retrieving all products was unnecessary.
         verify(productRepository, never()).findAll();
     }
+    @Test
+    void search_whenMinPriceProvided_shouldReturnProductsAtOrAboveMinPrice()
+    {   // Arrange: Set the minimum search price.
+        BigDecimal minPrice = new BigDecimal("40.00");
+
+        // Create a product below the minimum price.
+        Product budgetProduct = new Product();
+        budgetProduct.setProductId(1);
+        budgetProduct.setName("Budget Game");
+        budgetProduct.setPrice(new BigDecimal("29.99"));
+        budgetProduct.setFeatured(true);
+
+        // Create a non-featured product equal to the minimum price.
+        Product standardProduct = new Product();
+        standardProduct.setProductId(2);
+        standardProduct.setName("Standard Game");
+        standardProduct.setPrice(new BigDecimal("40.00"));
+        standardProduct.setFeatured(false);
+
+        // Create a product above the minimum price.
+        Product premiumProduct = new Product();
+        premiumProduct.setProductId(3);
+        premiumProduct.setName("Premium Game");
+        premiumProduct.setPrice(new BigDecimal("59.99"));
+        premiumProduct.setFeatured(true);
+
+        // Mock the repository to return all three products.
+        when(productRepository.findAll())
+                .thenReturn(List.of(budgetProduct, standardProduct, premiumProduct));
+
+        // Act: Search using only the minimum price filter.
+        List<Product> result = productService.search(null, minPrice,
+                null, null);
+
+        // Assert: Only two products should match the minimum price.
+        assertNotNull(result);
+        assertEquals(2, result.size());
+
+        // Verify that products at or above the minimum are included.
+        assertTrue(result.contains(standardProduct));
+        assertTrue(result.contains(premiumProduct));
+
+        // Verify that the product below the minimum is excluded.
+        assertFalse(result.contains(budgetProduct));
+
+        // Verify that every returned product meets the minimum price.
+        assertTrue(result.stream().allMatch(product ->
+                        product.getPrice().compareTo(minPrice) >= 0));
+
+        // Verify that all products were retrieved once.
+        verify(productRepository, times(1)).findAll();
+
+        // Verify that no category filter was applied.
+        verify(productRepository, never())
+                .findByCategoryId(anyInt());
+    }
 }

@@ -239,4 +239,84 @@ class ProductServiceTest
         // Verify that no category filter was applied.
         verify(productRepository, never()).findByCategoryId(anyInt());
     }
+    @Test
+    void search_whenPriceRangeProvided_shouldIncludeBothPriceBoundaries()
+    {   // Arrange: Set the minimum and maximum search prices.
+        BigDecimal minPrice = new BigDecimal("30.00");
+        BigDecimal maxPrice = new BigDecimal("60.00");
+
+        // Create a product one cent below the minimum price.
+        Product belowMinimum = new Product();
+        belowMinimum.setProductId(1);
+        belowMinimum.setName("Budget Game");
+        belowMinimum.setPrice(new BigDecimal("29.99"));
+        belowMinimum.setFeatured(true);
+
+        // Create a non-featured product at the minimum price.
+        Product atMinimum = new Product();
+        atMinimum.setProductId(2);
+        atMinimum.setName("Minimum Price Game");
+        atMinimum.setPrice(new BigDecimal("30.00"));
+        atMinimum.setFeatured(false);
+
+        // Create a product within the price range.
+        Product withinRange = new Product();
+        withinRange.setProductId(3);
+        withinRange.setName("Standard Game");
+        withinRange.setPrice(new BigDecimal("45.00"));
+        withinRange.setFeatured(true);
+
+        // Create a non-featured product at the maximum price.
+        Product atMaximum = new Product();
+        atMaximum.setProductId(4);
+        atMaximum.setName("Maximum Price Game");
+        atMaximum.setPrice(new BigDecimal("60.00"));
+        atMaximum.setFeatured(false);
+
+        // Create a product one cent above the maximum price.
+        Product aboveMaximum = new Product();
+        aboveMaximum.setProductId(5);
+        aboveMaximum.setName("Premium Game");
+        aboveMaximum.setPrice(new BigDecimal("60.01"));
+        aboveMaximum.setFeatured(true);
+
+        // Mock the repository to return all five products.
+        when(productRepository.findAll()).thenReturn(List.of(
+                        belowMinimum,
+                        atMinimum,
+                        withinRange,
+                        atMaximum,
+                        aboveMaximum));
+
+        // Act: Search using both price filters.
+        List<Product> result = productService.search(
+                        null, minPrice, maxPrice, null);
+
+        // Assert: Exactly three products should match.
+        assertNotNull(result);
+        assertEquals(3, result.size());
+
+        // Verify that both price boundaries are included.
+        assertTrue(result.contains(atMinimum));
+        assertTrue(result.contains(atMaximum));
+
+        // Verify that products within the range are included.
+        assertTrue(result.contains(withinRange));
+
+        // Verify that products outside the range are excluded.
+        assertFalse(result.contains(belowMinimum));
+        assertFalse(result.contains(aboveMaximum));
+
+        // Verify that every returned product satisfies
+        // both the minimum and maximum price conditions.
+        assertTrue(result.stream().allMatch(product ->
+                        product.getPrice().compareTo(minPrice) >= 0
+                                && product.getPrice().compareTo(maxPrice) <= 0));
+
+        // Verify that all products were retrieved once.
+        verify(productRepository, times(1)).findAll();
+
+        // Verify that no category filter was applied.
+        verify(productRepository, never()).findByCategoryId(anyInt());
+    }
 }

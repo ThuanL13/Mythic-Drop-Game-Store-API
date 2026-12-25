@@ -243,4 +243,46 @@ class CategoryServiceTest
         verify(categoryRepository, times(1))
                 .save(same(existingCategory));
     }
+    @Test
+    void update_whenNotExists_shouldThrowNotFoundException()
+    {   // ARRANGE
+        // Use a category ID that does not exist.
+        int categoryId = 9999;
+
+        // Create the updated information supplied by the client.
+        Category updatedCategory = new Category(
+                categoryId,
+                "Updated Test Category",
+                "Updated category description");
+
+        // Simulate the repository not finding the category.
+        when(categoryRepository.findById(categoryId))
+                .thenReturn(Optional.empty());
+
+        // ACT
+        // Attempt to update the nonexistent category
+        // and capture the expected exception.
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> categoryService.update(
+                        categoryId, updatedCategory));
+
+        // ASSERT
+        // Verify that the exception contains HTTP 404.
+        assertEquals(HttpStatus.NOT_FOUND,
+                exception.getStatusCode());
+
+        // Verify that the exception contains the correct message.
+        assertEquals("Category not found",
+                exception.getReason());
+
+        // Verify that the repository searched for the correct ID.
+        verify(categoryRepository, times(1))
+                .findById(categoryId);
+
+        // Verify that no category was saved because
+        // the requested category does not exist.
+        verify(categoryRepository, never())
+                .save(any(Category.class));
+    }
 }

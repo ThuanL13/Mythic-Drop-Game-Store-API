@@ -73,4 +73,57 @@ class ProductServiceTest
         verify(productRepository, never())
                 .findByCategoryId(anyInt());
     }
+    @Test
+    void search_whenCategoryProvided_shouldReturnProductsFromCategory()
+    {   // Arrange: Select the Console Games category.
+        int categoryId = 1;
+
+        // Create a featured console game.
+        Product featuredProduct = new Product();
+        featuredProduct.setProductId(1);
+        featuredProduct.setName("Featured Console Game");
+        featuredProduct.setPrice(new BigDecimal("59.99"));
+        featuredProduct.setCategoryId(categoryId);
+        featuredProduct.setFeatured(true);
+
+        // Create a non-featured console game.
+        Product nonFeaturedProduct = new Product();
+        nonFeaturedProduct.setProductId(2);
+        nonFeaturedProduct.setName("Non-Featured Console Game");
+        nonFeaturedProduct.setPrice(new BigDecimal("39.99"));
+        nonFeaturedProduct.setCategoryId(categoryId);
+        nonFeaturedProduct.setFeatured(false);
+
+        // Mock the repository to return products
+        // belonging to the selected category.
+        when(productRepository.findByCategoryId(categoryId))
+                .thenReturn(List.of(
+                        featuredProduct,
+                        nonFeaturedProduct
+                ));
+
+        // Act: Search using only the category filter.
+        List<Product> result =
+                productService.search(categoryId, null, null, null);
+
+        // Assert: Both products should be returned.
+        assertNotNull(result);
+        assertEquals(2, result.size());
+
+        assertTrue(result.contains(featuredProduct));
+        assertTrue(result.contains(nonFeaturedProduct));
+
+        // Verify that every returned product belongs
+        // to the requested category.
+        assertTrue(result.stream()
+                .allMatch(product ->
+                        product.getCategoryId() == categoryId));
+
+        // Verify that the correct repository method was called.
+        verify(productRepository, times(1))
+                .findByCategoryId(categoryId);
+
+        // Verify that retrieving all products was unnecessary.
+        verify(productRepository, never()).findAll();
+    }
 }

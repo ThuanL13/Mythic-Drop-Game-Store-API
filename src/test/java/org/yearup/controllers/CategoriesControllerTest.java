@@ -443,4 +443,38 @@ class CategoriesControllerTest
         // Verify that the ProductService was not used.
         verifyNoInteractions(productService);
     }
+    @Test
+    void deleteCategory_whenNotExists_shouldReturnStatus404() throws Exception
+    {   // ARRANGE
+        // Use a category ID that does not exist.
+        int categoryId = 9999;
+
+        // Simulate the service throwing a 404 exception
+        // when the requested category cannot be found.
+        doThrow(new ResponseStatusException(
+                HttpStatus.NOT_FOUND,
+                "Category not found"))
+                .when(categoryService)
+                .delete(categoryId);
+
+        // ACT AND ASSERT
+        // Send a simulated DELETE request
+        // for a nonexistent category.
+        mockMvc.perform(delete("/categories/{id}", categoryId))
+
+                // Verify HTTP 404 Not Found.
+                .andExpect(status().isNotFound());
+
+        // Verify that the service was called exactly once
+        // with the correct category ID.
+        verify(categoryService, times(1))
+                .delete(categoryId);
+
+        // Verify that no additional category service
+        // operations occurred.
+        verifyNoMoreInteractions(categoryService);
+
+        // Verify that the ProductService was not used.
+        verifyNoInteractions(productService);
+    }
 }

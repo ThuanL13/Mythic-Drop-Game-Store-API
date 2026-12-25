@@ -182,4 +182,61 @@ class ProductServiceTest
         verify(productRepository, never())
                 .findByCategoryId(anyInt());
     }
+    @Test
+    void search_whenMaxPriceProvided_shouldReturnProductsAtOrBelowMaxPrice()
+    {   // Arrange: Set the maximum search price.
+        BigDecimal maxPrice = new BigDecimal("40.00");
+
+        // Create a product below the maximum price.
+        Product budgetProduct = new Product();
+        budgetProduct.setProductId(1);
+        budgetProduct.setName("Budget Game");
+        budgetProduct.setPrice(new BigDecimal("29.99"));
+        budgetProduct.setFeatured(true);
+
+        // Create a non-featured product equal to the maximum price.
+        Product standardProduct = new Product();
+        standardProduct.setProductId(2);
+        standardProduct.setName("Standard Game");
+        standardProduct.setPrice(new BigDecimal("40.00"));
+        standardProduct.setFeatured(false);
+
+        // Create a product above the maximum price.
+        Product premiumProduct = new Product();
+        premiumProduct.setProductId(3);
+        premiumProduct.setName("Premium Game");
+        premiumProduct.setPrice(new BigDecimal("59.99"));
+        premiumProduct.setFeatured(true);
+
+        // Mock the repository to return all three products.
+        when(productRepository.findAll()).thenReturn(List.of(
+                        budgetProduct,
+                        standardProduct,
+                        premiumProduct));
+
+        // Act: Search using only the maximum price filter.
+        List<Product> result = productService.search(
+                null, null, maxPrice, null);
+
+        // Assert: Only two products should match the maximum price.
+        assertNotNull(result);
+        assertEquals(2, result.size());
+
+        // Verify that products at or below the maximum are included.
+        assertTrue(result.contains(budgetProduct));
+        assertTrue(result.contains(standardProduct));
+
+        // Verify that the product above the maximum is excluded.
+        assertFalse(result.contains(premiumProduct));
+
+        // Verify that every returned product meets the maximum price.
+        assertTrue(result.stream().allMatch(product ->
+                        product.getPrice().compareTo(maxPrice) <= 0));
+
+        // Verify that all products were retrieved once.
+        verify(productRepository, times(1)).findAll();
+
+        // Verify that no category filter was applied.
+        verify(productRepository, never()).findByCategoryId(anyInt());
+    }
 }

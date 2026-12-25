@@ -546,4 +546,25 @@ class ProductServiceTest
         // Verify that no category filter was applied.
         verify(productRepository, never()).findByCategoryId(anyInt());
     }
+    @Test
+    void search_whenInventoryIsEmpty_shouldReturnEmptyList()
+    {   // Arrange: Mock the repository to return an empty inventory.
+        when(productRepository.findAll()).thenReturn(List.of());
+
+        // Act: Search without applying any filters.
+        List<Product> result = productService.search(null, null,
+                null, null);
+
+        // Assert: The result should never be null.
+        assertNotNull(result);
+
+        // Verify that an empty inventory returns an empty list.
+        assertTrue(result.isEmpty());
+
+        // Verify that all products were retrieved once.
+        verify(productRepository, times(1)).findAll();
+
+        // Verify that no category filter was applied.
+        verify(productRepository, never()).findByCategoryId(anyInt());
+    }
 }

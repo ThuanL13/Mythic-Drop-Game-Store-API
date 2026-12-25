@@ -15,6 +15,10 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 import org.yearup.models.Product;
 import org.mockito.InOrder;
+import org.springframework.http.MediaType;
+import org.mockito.ArgumentCaptor;
+
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.List;
 
@@ -236,5 +240,64 @@ class CategoriesControllerTest
         // Verify that no product retrieval was attempted
         // because the category does not exist.
         verifyNoInteractions(productService);
+    }
+    @Test
+    void addCategory_shouldReturnCreatedCategoryAndStatus201() throws Exception
+    {   // ARRANGE
+        // Simulate the category returned by the service
+        // after it has been saved with a generated ID.
+        Category savedCategory = new Category(
+                4,
+                "Test Category",
+                "Temporary category for testing");
+
+        // Simulate the service creating the category.
+        when(categoryService.create(any(Category.class)))
+                .thenReturn(savedCategory);
+
+        // Create the JSON request body.
+        // Using 0 because the database generates the actual category ID.
+        String requestBody = """
+        {
+            "categoryId": 0,
+            "name": "Test Category",
+            "description": "Temporary category for testing"
+        }
+        """;
+
+        // ACT AND ASSERT
+        // Send a simulated POST request to the controller.
+        mockMvc.perform(post("/categories")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(requestBody))
+
+                // Verify HTTP 201 Created.
+                .andExpect(status().isCreated())
+
+                // Verify the returned category information.
+                .andExpect(jsonPath("$.categoryId").value(4))
+                .andExpect(jsonPath("$.name")
+                        .value("Test Category"))
+                .andExpect(jsonPath("$.description")
+                        .value("Temporary category for testing"));
+
+        // Capture the category passed to the service.
+        ArgumentCaptor<Category> categoryCaptor =
+                ArgumentCaptor.forClass(Category.class);
+
+        // Verify the service was called exactly once
+        // and capture the supplied category object.
+        verify(categoryService, times(1))
+                .create(categoryCaptor.capture());
+
+        // Retrieve the captured category.
+        Category capturedCategory = categoryCaptor.getValue();
+
+        // Verify the JSON request was converted correctly
+        // into a Java Category object.
+        assertEquals(0, capturedCategory.getCategoryId());
+        assertEquals("Test Category", capturedCategory.getName());
+        assertEquals("Temporary category for testing",
+                capturedCategory.getDescription());
     }
 }

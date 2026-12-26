@@ -209,4 +209,63 @@ class ProductsControllerTest
         // Verify that no unexpected service calls occurred.
         verifyNoMoreInteractions(productService);
     }
+    @Test
+    void search_whenMaxPriceProvided_shouldReturnMatchingProductsAndStatus200() throws Exception
+    {   // Arrange: Set the maximum price filter.
+        BigDecimal maxPrice = new BigDecimal("40.00");
+
+        // Create a featured product priced below
+        // the maximum price.
+        Product budgetProduct = new Product();
+        budgetProduct.setProductId(1);
+        budgetProduct.setName("Budget Game");
+        budgetProduct.setPrice(new BigDecimal("29.99"));
+        budgetProduct.setCategoryId(1);
+        budgetProduct.setSubCategory("Adventure");
+        budgetProduct.setFeatured(true);
+
+        // Create a non-featured product priced exactly
+        // at the maximum price.
+        Product standardProduct = new Product();
+        standardProduct.setProductId(2);
+        standardProduct.setName("Standard Game");
+        standardProduct.setPrice(new BigDecimal("40.00"));
+        standardProduct.setCategoryId(2);
+        standardProduct.setSubCategory("Action");
+        standardProduct.setFeatured(false);
+
+        // Mock the service to return products priced
+        // at or below the maximum price.
+        when(productService.search(null, null, maxPrice, null))
+                .thenReturn(List.of(budgetProduct, standardProduct));
+
+        // Act and Assert: Send a GET request with
+        // the maximum price query parameter.
+        mockMvc.perform(get("/products")
+                        .param("maxPrice", maxPrice.toPlainString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isArray())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].productId").value(1))
+                .andExpect(jsonPath("$[0].name")
+                        .value("Budget Game"))
+                .andExpect(jsonPath("$[0].price").value(29.99))
+                .andExpect(jsonPath("$[0].categoryId").value(1))
+                .andExpect(jsonPath("$[0].featured").value(true))
+                .andExpect(jsonPath("$[1].productId").value(2))
+                .andExpect(jsonPath("$[1].name")
+                        .value("Standard Game"))
+                .andExpect(jsonPath("$[1].price").value(40.00))
+                .andExpect(jsonPath("$[1].categoryId").value(2))
+                .andExpect(jsonPath("$[1].featured").value(false));
+
+        // Verify that the controller passed the maximum
+        // price and left all other filters as null.
+        verify(productService, times(1)).search(
+                null, null, maxPrice, null
+        );
+        // Verify that no unexpected service calls occurred.
+        verifyNoMoreInteractions(productService);
+    }
+
 }

@@ -1,0 +1,97 @@
+package org.yearup.controllers;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.yearup.models.Product;
+import org.yearup.service.ProductService;
+
+import java.math.BigDecimal;
+import java.util.List;
+
+import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+@ExtendWith(MockitoExtension.class)
+class ProductsControllerTest
+{   // Mock the service layer so the controller can be
+    // tested without accessing the actual database.
+    @Mock
+    private ProductService productService;
+
+    // Create the actual controller and inject
+    // the mocked ProductService dependency.
+    @InjectMocks
+    private ProductsController productsController;
+
+    // Simulate HTTP requests without starting
+    // the Spring Boot application server.
+    private MockMvc mockMvc;
+
+    // Runs setup before every test
+    @BeforeEach
+    void setUp()
+    {   // Initialize MockMvc before each test.
+        mockMvc = MockMvcBuilders
+                .standaloneSetup(productsController)
+                .build();
+    }
+    @Test
+    void search_whenNoFilters_shouldReturnAllProductsAndStatus200() throws Exception
+    {   // Arrange: Create a featured console game.
+        Product featuredProduct = new Product();
+        featuredProduct.setProductId(1);
+        featuredProduct.setName("Featured Console Game");
+        featuredProduct.setPrice(new BigDecimal("59.99"));
+        featuredProduct.setCategoryId(1);
+        featuredProduct.setSubCategory("Adventure");
+        featuredProduct.setFeatured(true);
+
+        // Create a non-featured PC game.
+        Product nonFeaturedProduct = new Product();
+        nonFeaturedProduct.setProductId(2);
+        nonFeaturedProduct.setName("Non-Featured PC Game");
+        nonFeaturedProduct.setPrice(new BigDecimal("39.99"));
+        nonFeaturedProduct.setCategoryId(2);
+        nonFeaturedProduct.setSubCategory("Action");
+        nonFeaturedProduct.setFeatured(false);
+
+        // Mock the service to return both products
+        // when no search filters are provided.
+        when(productService.search(null, null, null, null))
+                .thenReturn(List.of(featuredProduct, nonFeaturedProduct));
+
+        // Act and Assert: Send a GET request to /products
+        // and verify the HTTP status and JSON response.
+        mockMvc.perform(get("/products"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isArray())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].productId").value(1))
+                .andExpect(jsonPath("$[0].name").value("Featured Console Game"))
+                .andExpect(jsonPath("$[0].price").value(59.99))
+                .andExpect(jsonPath("$[0].categoryId").value(1))
+                .andExpect(jsonPath("$[0].subCategory").value("Adventure"))
+                .andExpect(jsonPath("$[0].featured").value(true))
+                .andExpect(jsonPath("$[1].productId").value(2))
+                .andExpect(jsonPath("$[1].name").value("Non-Featured PC Game"))
+                .andExpect(jsonPath("$[1].price").value(39.99))
+                .andExpect(jsonPath("$[1].categoryId").value(2))
+                .andExpect(jsonPath("$[1].subCategory").value("Action"))
+                .andExpect(jsonPath("$[1].featured").value(false));
+
+        // Verify that the controller called the service
+        // exactly once without applying any filters.
+        verify(productService, times(1))
+                .search(null, null, null, null);
+
+        // Verify that no unexpected service calls occurred.
+        verifyNoMoreInteractions(productService);
+    }
+}

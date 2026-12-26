@@ -10,6 +10,7 @@ import org.yearup.repository.ProductRepository;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -566,5 +567,50 @@ class ProductServiceTest
 
         // Verify that no category filter was applied.
         verify(productRepository, never()).findByCategoryId(anyInt());
+    }
+    @Test
+    void update_whenStockChanges_shouldSaveUpdatedStock()
+    {   // Arrange: Create the original product stored in the database.
+        Product existingProduct = new Product(
+                1,
+                "The Legend of Zelda: Breath of the Wild",
+                new BigDecimal("59.99"),
+                1,
+                "An open-world adventure game.",
+                "Adventure",
+                50,
+                true,
+                "zelda.jpg"
+        );
+
+        // Create an updated product with a different stock quantity.
+        Product updatedProduct = new Product(
+                1,
+                "The Legend of Zelda: Breath of the Wild",
+                new BigDecimal("59.99"),
+                1,
+                "An open-world adventure game.",
+                "Adventure",
+                75,
+                true,
+                "zelda.jpg"
+        );
+
+        // Mock the repository finding the original product.
+        when(productRepository.findById(1)).thenReturn(Optional.of(existingProduct));
+
+        // Mock the repository saving the modified product.
+        when(productRepository.save(existingProduct)).thenReturn(existingProduct);
+
+        // Act: Update the product through the service.
+        Product result = productService.update(1, updatedProduct);
+
+        // Assert: Verify that the updated stock was saved.
+        assertEquals(75, result.getStock());
+        assertEquals(75, existingProduct.getStock());
+
+        // Verify that the repository retrieved and saved the product.
+        verify(productRepository, times(1)).findById(1);
+        verify(productRepository, times(1)).save(existingProduct);
     }
 }

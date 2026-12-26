@@ -410,4 +410,32 @@ class ProductsControllerTest
         // Verifying that no unexpected service calls occurred.
         verifyNoMoreInteractions(productService);
     }
+    @Test
+    void search_whenNoProductsMatch_shouldReturnEmptyArrayAndStatus200() throws Exception
+    {   // Arrange: Set a maximum price that will
+        // produce no matching products.
+        BigDecimal maxPrice = new BigDecimal("10.00");
+
+        // Mock the service to return an empty list
+        // when no products match the search filters.
+        when(productService.search(null, null, maxPrice, null))
+                .thenReturn(List.of());
+
+        // Act and Assert: Send a GET request with
+        // the maximum price query parameter.
+        mockMvc.perform(get("/products")
+                        .param("maxPrice", maxPrice.toPlainString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isArray())
+                .andExpect(jsonPath("$.length()").value(0))
+                .andExpect(content().json("[]"));
+
+        // Verify that the controller passed the maximum
+        // price and left all other search filters as null.
+        verify(productService, times(1))
+                .search(null, null, maxPrice, null);
+
+        // Verify that no unexpected service calls occurred.
+        verifyNoMoreInteractions(productService);
+    }
 }

@@ -267,5 +267,84 @@ class ProductsControllerTest
         // Verify that no unexpected service calls occurred.
         verifyNoMoreInteractions(productService);
     }
+    @Test
+    void search_whenSubCategoryProvided_shouldReturnMatchingProductsAndStatus200() throws Exception
+    {   // Arrange: Set the selected subcategory.
+        String subCategory = "Adventure";
 
+        // Create a featured product with a matching subcategory.
+        Product adventureProduct = new Product();
+        adventureProduct.setProductId(1);
+        adventureProduct.setName("Adventure Game");
+        adventureProduct.setPrice(new BigDecimal("59.99"));
+        adventureProduct.setCategoryId(1);
+        adventureProduct.setSubCategory("Adventure");
+        adventureProduct.setFeatured(true);
+
+        // Create a non-featured product with a lowercase
+        // matching subcategory.
+        Product openWorldProduct = new Product();
+        openWorldProduct.setProductId(2);
+        openWorldProduct.setName("Open World Game");
+        openWorldProduct.setPrice(new BigDecimal("39.99"));
+        openWorldProduct.setCategoryId(2);
+        openWorldProduct.setSubCategory("adventure");
+        openWorldProduct.setFeatured(false);
+
+        // Create a non-featured product with an uppercase
+        // matching subcategory.
+        Product fantasyProduct = new Product();
+        fantasyProduct.setProductId(3);
+        fantasyProduct.setName("Fantasy Game");
+        fantasyProduct.setPrice(new BigDecimal("49.99"));
+        fantasyProduct.setCategoryId(1);
+        fantasyProduct.setSubCategory("ADVENTURE");
+        fantasyProduct.setFeatured(false);
+
+        // Mock the service to return products matching
+        // the requested subcategory.
+        when(productService.search(null, null, null, subCategory))
+                .thenReturn(List.of(adventureProduct, openWorldProduct, fantasyProduct));
+
+        // Act and Assert: Send a GET request with
+        // the subcategory query parameter.
+        mockMvc.perform(get("/products")
+                        .param("subCategory", subCategory))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isArray())
+                .andExpect(jsonPath("$.length()").value(3))
+                .andExpect(jsonPath("$[0].productId").value(1))
+                .andExpect(jsonPath("$[0].name")
+                        .value("Adventure Game"))
+                .andExpect(jsonPath("$[0].price").value(59.99))
+                .andExpect(jsonPath("$[0].categoryId").value(1))
+                .andExpect(jsonPath("$[0].subCategory")
+                        .value("Adventure"))
+                .andExpect(jsonPath("$[0].featured").value(true))
+                .andExpect(jsonPath("$[1].productId").value(2))
+                .andExpect(jsonPath("$[1].name")
+                        .value("Open World Game"))
+                .andExpect(jsonPath("$[1].price").value(39.99))
+                .andExpect(jsonPath("$[1].categoryId").value(2))
+                .andExpect(jsonPath("$[1].subCategory")
+                        .value("adventure"))
+                .andExpect(jsonPath("$[1].featured").value(false))
+                .andExpect(jsonPath("$[2].productId").value(3))
+                .andExpect(jsonPath("$[2].name")
+                        .value("Fantasy Game"))
+                .andExpect(jsonPath("$[2].price").value(49.99))
+                .andExpect(jsonPath("$[2].categoryId").value(1))
+                .andExpect(jsonPath("$[2].subCategory")
+                        .value("ADVENTURE"))
+                .andExpect(jsonPath("$[2].featured").value(false));
+
+        // Verify that the controller passed the subcategory
+        // and left all other search filters as null.
+        verify(productService, times(1)).search(
+                null, null, null, subCategory
+        );
+
+        // Verify that no unexpected service calls occurred.
+        verifyNoMoreInteractions(productService);
+    }
 }

@@ -151,4 +151,62 @@ class ProductsControllerTest
         // Verify that no unexpected service calls occurred.
         verifyNoMoreInteractions(productService);
     }
+    @Test
+    void search_whenMinPriceProvided_shouldReturnMatchingProductsAndStatus200() throws Exception
+    {   // Arrange: Set the minimum price filter.
+        BigDecimal minPrice = new BigDecimal("40.00");
+
+        // Create a non-featured product priced exactly
+        // at the minimum price.
+        Product standardProduct = new Product();
+        standardProduct.setProductId(1);
+        standardProduct.setName("Standard Game");
+        standardProduct.setPrice(new BigDecimal("40.00"));
+        standardProduct.setCategoryId(1);
+        standardProduct.setSubCategory("Adventure");
+        standardProduct.setFeatured(false);
+
+        // Create a featured product priced above
+        // the minimum price.
+        Product premiumProduct = new Product();
+        premiumProduct.setProductId(2);
+        premiumProduct.setName("Premium Game");
+        premiumProduct.setPrice(new BigDecimal("59.99"));
+        premiumProduct.setCategoryId(2);
+        premiumProduct.setSubCategory("Action");
+        premiumProduct.setFeatured(true);
+
+        // Mock the service to return products priced
+        // at or above the minimum price.
+        when(productService.search(null, minPrice, null, null))
+                .thenReturn(List.of(standardProduct, premiumProduct));
+
+        // Act and Assert: Send a GET request with
+        // the minimum price query parameter.
+        mockMvc.perform(get("/products")
+                        .param("minPrice", minPrice.toPlainString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isArray())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].productId").value(1))
+                .andExpect(jsonPath("$[0].name")
+                        .value("Standard Game"))
+                .andExpect(jsonPath("$[0].price").value(40.00))
+                .andExpect(jsonPath("$[0].categoryId").value(1))
+                .andExpect(jsonPath("$[0].featured").value(false))
+                .andExpect(jsonPath("$[1].productId").value(2))
+                .andExpect(jsonPath("$[1].name")
+                        .value("Premium Game"))
+                .andExpect(jsonPath("$[1].price").value(59.99))
+                .andExpect(jsonPath("$[1].categoryId").value(2))
+                .andExpect(jsonPath("$[1].featured").value(true));
+
+        // Verify that the controller passed the minimum
+        // price and left all other filters as null.
+        verify(productService, times(1))
+                .search(null, minPrice, null, null);
+
+        // Verify that no unexpected service calls occurred.
+        verifyNoMoreInteractions(productService);
+    }
 }

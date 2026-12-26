@@ -227,4 +227,85 @@ class ShoppingCartServiceTest
 
         verifyNoMoreInteractions(shoppingCartRepository, productService);
     }
+    @Test
+    void addProduct_whenProductIsAlreadyInCart_shouldIncrementQuantity()
+    {   // Arrange: Identify the customer and requested product.
+        int userId = 1;
+        int productId = 1;
+
+        // Create a product with sufficient available stock.
+        Product product = new Product(
+                productId,
+                "Zelda: Breath of the Wild",
+                new BigDecimal("59.99"),
+                1,
+                "An open-world adventure game.",
+                "Adventure",
+                50,
+                true,
+                "zelda.jpg"
+        );
+
+        // Create an existing shopping cart database record.
+        CartItem existingCartItem = new CartItem();
+        existingCartItem.setCartItemId(5);
+        existingCartItem.setUserId(userId);
+        existingCartItem.setProductId(productId);
+        existingCartItem.setQuantity(1);
+
+        // Mock the requested product lookup.
+        when(productService.getById(productId)).thenReturn(product);
+
+        // Simulate finding the product in the user's existing cart.
+        when(shoppingCartRepository.findByUserIdAndProductId(userId, productId)).thenReturn(existingCartItem);
+
+        // Mock saving the existing cart item.
+        when(shoppingCartRepository.save(existingCartItem)).thenReturn(existingCartItem);
+
+        // Mock retrieval of the updated shopping cart.
+        when(shoppingCartRepository.findByUserId(userId)).thenReturn(List.of(existingCartItem));
+
+        // Act: Add the same product to the shopping cart again.
+        ShoppingCart result = shoppingCartService.addProduct(userId, productId);
+
+        // Assert: Verify that only one distinct product exists.
+        assertNotNull(result);
+        assertEquals(1, result.getItems().size());
+        assertTrue(result.contains(productId));
+
+        // Verify that the existing database record was preserved.
+        assertEquals(5, existingCartItem.getCartItemId());
+        assertEquals(userId, existingCartItem.getUserId());
+        assertEquals(productId, existingCartItem.getProductId());
+
+        // Verify that the existing quantity increased by one.
+        assertEquals(2, existingCartItem.getQuantity());
+
+        // Verify the returned shopping cart item.
+        ShoppingCartItem resultItem = result.get(productId);
+
+        assertSame(product, resultItem.getProduct());
+        assertEquals(2, resultItem.getQuantity());
+        assertEquals(BigDecimal.ZERO, resultItem.getDiscountPercent());
+
+        // Verify the recalculated line total and cart total.
+        assertEquals(new BigDecimal("119.98"), resultItem.getLineTotal());
+
+        assertEquals(new BigDecimal("119.98"), result.getTotal());
+
+        // Verify that inventory stock remained unchanged.
+        assertEquals(50, product.getStock());
+
+        // Verify that the original cart item was saved.
+        verify(shoppingCartRepository, times(1)).save(same(existingCartItem));
+
+        // Verify repository and service interactions.
+        verify(shoppingCartRepository, times(1)).findByUserIdAndProductId(userId, productId);
+
+        verify(shoppingCartRepository, times(1)).findByUserId(userId);
+
+        verify(productService, times(2)).getById(productId);
+
+        verifyNoMoreInteractions(shoppingCartRepository, productService);
+    }
 }

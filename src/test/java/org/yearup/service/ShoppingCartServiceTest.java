@@ -10,6 +10,7 @@ import org.yearup.models.Product;
 import org.yearup.models.ShoppingCart;
 import org.yearup.models.ShoppingCartItem;
 import org.yearup.repository.ShoppingCartRepository;
+import org.mockito.ArgumentCaptor;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -145,6 +146,85 @@ class ShoppingCartServiceTest
         verify(productService, times(1)).getById(10);
 
         // Verify that no unexpected operations occurred.
+        verifyNoMoreInteractions(shoppingCartRepository, productService);
+    }
+    @Test
+    void addProduct_whenProductIsNotInCart_shouldCreateNewCartItem()
+    {   // Arrange: Identify the customer and requested product.
+        int userId = 1;
+        int productId = 1;
+
+        // Create a product with 50 units available in stock.
+        Product product = new Product(
+                productId,
+                "Zelda: Breath of the Wild",
+                new BigDecimal("59.99"),
+                1,
+                "An open-world adventure game.",
+                "Adventure",
+                50,
+                true,
+                "zelda.jpg"
+        );
+
+        // Create the cart item that represents the saved database row.
+        CartItem savedCartItem = new CartItem();
+        savedCartItem.setCartItemId(1);
+        savedCartItem.setUserId(userId);
+        savedCartItem.setProductId(productId);
+        savedCartItem.setQuantity(1);
+
+        // Mock the requested product lookup.
+        when(productService.getById(productId)).thenReturn(product);
+
+        // Simulate a product that is not already in the user's cart.
+        when(shoppingCartRepository.findByUserIdAndProductId(userId, productId)).thenReturn(null);
+
+        // Mock the database save operation.
+        when(shoppingCartRepository.save(any(CartItem.class))).thenReturn(savedCartItem);
+
+        // Mock retrieval of the updated shopping cart.
+        when(shoppingCartRepository.findByUserId(userId)).thenReturn(List.of(savedCartItem));
+
+        // Act: Add the product to the shopping cart.
+        ShoppingCart result = shoppingCartService.addProduct(userId, productId);
+
+        // Assert: Verify the updated shopping cart.
+        assertNotNull(result);
+        assertEquals(1, result.getItems().size());
+        assertTrue(result.contains(productId));
+
+        // Verify the returned shopping cart item.
+        ShoppingCartItem resultItem = result.get(productId);
+
+        assertSame(product, resultItem.getProduct());
+        assertEquals(1, resultItem.getQuantity());
+        assertEquals(BigDecimal.ZERO, resultItem.getDiscountPercent());
+        assertEquals(new BigDecimal("59.99"), resultItem.getLineTotal());
+        assertEquals(new BigDecimal("59.99"), result.getTotal());
+
+        // Capture the actual cart item passed to the repository.
+        ArgumentCaptor<CartItem> cartItemCaptor = ArgumentCaptor.forClass(CartItem.class);
+
+        verify(shoppingCartRepository, times(1)).save(cartItemCaptor.capture());
+
+        CartItem capturedCartItem = cartItemCaptor.getValue();
+
+        // Verify that the correct database values were submitted.
+        assertEquals(userId, capturedCartItem.getUserId());
+        assertEquals(productId, capturedCartItem.getProductId());
+        assertEquals(1, capturedCartItem.getQuantity());
+
+        // Verify that adding to the cart did not reduce inventory.
+        assertEquals(50, product.getStock());
+
+        // Verify repository and service interactions.
+        verify(shoppingCartRepository, times(1)).findByUserIdAndProductId(userId, productId);
+
+        verify(shoppingCartRepository, times(1)).findByUserId(userId);
+
+        verify(productService, times(2)).getById(productId);
+
         verifyNoMoreInteractions(shoppingCartRepository, productService);
     }
 }

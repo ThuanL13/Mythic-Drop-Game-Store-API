@@ -6,6 +6,9 @@ import org.yearup.models.Product;
 import org.yearup.models.ShoppingCart;
 import org.yearup.models.ShoppingCartItem;
 import org.yearup.repository.ShoppingCartRepository;
+import org.springframework.http.HttpStatus;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -45,5 +48,48 @@ public class ShoppingCartService {
         // Return the completed cart, including an empty cart
         // when the user has not added any products.
         return shoppingCart;
+    }
+    @Transactional
+    public ShoppingCart addProduct(int userId, int productId)
+    {   // Retrieve the product that the customer wants to add.
+        Product product = productService.getById(productId);
+
+        // Prevent customers from adding nonexistent products.
+        if (product == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Product not found"
+            );
+        }
+        // Check whether the product is already in this user's cart.
+        CartItem cartItem = shoppingCartRepository.findByUserIdAndProductId(userId, productId);
+
+        // Determine the new quantity after adding one unit.
+        int newQuantity = 1;
+
+        if (cartItem != null) {
+            newQuantity = cartItem.getQuantity() + 1;
+        }
+
+        // Prevent the cart quantity from exceeding available stock.
+        if (newQuantity > product.getStock()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Insufficient product stock");
+        }
+
+        // Create a new cart row if the product is not already present.
+        if (cartItem == null) {
+            cartItem = new CartItem();
+            cartItem.setUserId(userId);
+            cartItem.setProductId(productId);
+        }
+
+        // Set the new quantity for either a new or existing cart item.
+        cartItem.setQuantity(newQuantity);
+
+        // Save the shopping cart item to the database.
+        shoppingCartRepository.save(cartItem);
+
+        // Return the complete updated shopping cart.
+        return getByUserId(userId);
     }
 }

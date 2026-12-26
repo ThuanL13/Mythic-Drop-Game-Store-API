@@ -94,4 +94,61 @@ class ProductsControllerTest
         // Verify that no unexpected service calls occurred.
         verifyNoMoreInteractions(productService);
     }
+    @Test
+    void search_whenCategoryProvided_shouldReturnCategoryProductsAndStatus200() throws Exception
+    {   // Arrange: Set the selected category ID.
+        int categoryId = 1;
+
+        // Create a featured console game.
+        Product featuredProduct = new Product();
+        featuredProduct.setProductId(1);
+        featuredProduct.setName("Featured Console Game");
+        featuredProduct.setPrice(new BigDecimal("59.99"));
+        featuredProduct.setCategoryId(categoryId);
+        featuredProduct.setSubCategory("Adventure");
+        featuredProduct.setFeatured(true);
+
+        // Create a non-featured console game.
+        Product nonFeaturedProduct = new Product();
+        nonFeaturedProduct.setProductId(2);
+        nonFeaturedProduct.setName("Non-Featured Console Game");
+        nonFeaturedProduct.setPrice(new BigDecimal("39.99"));
+        nonFeaturedProduct.setCategoryId(categoryId);
+        nonFeaturedProduct.setSubCategory("Action");
+        nonFeaturedProduct.setFeatured(false);
+
+        // Mock the service to return products belonging
+        // to the selected category.
+        when(productService.search(categoryId, null, null, null))
+                .thenReturn(List.of(featuredProduct, nonFeaturedProduct));
+
+        // Act and Assert: Send a GET request with
+        // the category query parameter.
+        mockMvc.perform(get("/products").param("cat", String.valueOf(categoryId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isArray())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].productId").value(1))
+                .andExpect(jsonPath("$[0].name")
+                        .value("Featured Console Game"))
+                .andExpect(jsonPath("$[0].price").value(59.99))
+                .andExpect(jsonPath("$[0].categoryId")
+                        .value(categoryId))
+                .andExpect(jsonPath("$[0].featured").value(true))
+                .andExpect(jsonPath("$[1].productId").value(2))
+                .andExpect(jsonPath("$[1].name")
+                        .value("Non-Featured Console Game"))
+                .andExpect(jsonPath("$[1].price").value(39.99))
+                .andExpect(jsonPath("$[1].categoryId")
+                        .value(categoryId))
+                .andExpect(jsonPath("$[1].featured").value(false));
+
+        // Verify that the controller passed the category ID
+        // and left all other search filters as null.
+        verify(productService, times(1))
+                .search(categoryId, null, null, null);
+
+        // Verify that no unexpected service calls occurred.
+        verifyNoMoreInteractions(productService);
+    }
 }

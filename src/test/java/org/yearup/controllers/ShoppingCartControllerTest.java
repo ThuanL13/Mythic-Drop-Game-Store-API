@@ -517,4 +517,161 @@ class ShoppingCartControllerTest {
         // Verify that no unexpected operations occurred.
         verifyNoMoreInteractions(userService, shoppingCartService);
     }
+    @Test
+    void updateQuantity_whenProductDoesNotExist_shouldReturnStatus404() throws Exception
+    {   // Arrange
+        int userId = 1;
+        int productId = 99999;
+
+        Principal principal = () -> "user";
+
+        User user = mock(User.class);
+        when(user.getId()).thenReturn(userId);
+
+        when(userService.getByUserName("user")).thenReturn(user);
+
+        // Simulate the service rejecting a nonexistent product.
+        when(shoppingCartService.updateQuantity(
+                userId, productId, 2))
+                .thenThrow(new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Product not found"));
+
+        // Act and Assert
+        mockMvc.perform(
+                        put("/cart/products/{productId}", productId)
+                                .principal(principal)
+                                .contentType("application/json")
+                                .content("""
+                                    {
+                                        "quantity": 2
+                                    }
+                                    """)
+                ).andExpect(status().isNotFound());
+
+        // Verify the correct customer and product IDs were used.
+        verify(userService, times(1)).getByUserName("user");
+
+        verify(shoppingCartService, times(1))
+                .updateQuantity(userId, productId, 2);
+
+        verifyNoMoreInteractions(userService, shoppingCartService);
+    }
+    @Test
+    void updateQuantity_whenProductIsNotInCustomerCart_shouldReturnStatus404() throws Exception
+    {   // Arrange
+        int userId = 1;
+        int productId = 8;
+
+        Principal principal = () -> "user";
+
+        User user = mock(User.class);
+        when(user.getId()).thenReturn(userId);
+
+        when(userService.getByUserName("user")).thenReturn(user);
+
+        // Simulate the product not belonging to this customer's cart.
+        when(shoppingCartService.updateQuantity(
+                userId, productId, 3))
+                .thenThrow(new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Product not found in shopping cart"));
+
+        // Act and Assert
+        mockMvc.perform(
+                        put("/cart/products/{productId}", productId)
+                                .principal(principal)
+                                .contentType("application/json")
+                                .content("""
+                                    {
+                                        "quantity": 3
+                                    }
+                                    """)
+                ).andExpect(status().isNotFound());
+
+        // Verify that the authenticated customer's ID was used.
+        verify(userService, times(1)).getByUserName("user");
+
+        verify(shoppingCartService, times(1))
+                .updateQuantity(userId, productId, 3);
+
+        verifyNoMoreInteractions(userService, shoppingCartService);
+    }
+    @Test
+    void updateQuantity_whenQuantityIsNegative_shouldReturnStatus400() throws Exception
+    {   // Arrange
+        int userId = 1;
+        int productId = 1;
+
+        Principal principal = () -> "user";
+
+        User user = mock(User.class);
+        when(user.getId()).thenReturn(userId);
+
+        when(userService.getByUserName("user")).thenReturn(user);
+
+        // Simulate the service rejecting a negative quantity.
+        when(shoppingCartService.updateQuantity(
+                userId, productId, -1))
+                .thenThrow(new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "Quantity must be zero or greater"));
+
+        // Act and Assert
+        mockMvc.perform(
+                        put("/cart/products/{productId}", productId)
+                                .principal(principal)
+                                .contentType("application/json")
+                                .content("""
+                                    {
+                                        "quantity": -1
+                                    }
+                                    """)
+                ).andExpect(status().isBadRequest());
+
+        // Verify that the submitted quantity reached the service.
+        verify(userService, times(1)).getByUserName("user");
+
+        verify(shoppingCartService, times(1))
+                .updateQuantity(userId, productId, -1);
+
+        verifyNoMoreInteractions(userService, shoppingCartService);
+    }
+    @Test
+    void updateQuantity_whenRequestBodyIsMissing_shouldReturnStatus400() throws Exception
+    {
+        // Arrange
+        int productId = 1;
+
+        Principal principal = () -> "user";
+
+        // Act and Assert: Send a PUT request without a body.
+        mockMvc.perform(
+                        put("/cart/products/{productId}", productId)
+                                .principal(principal)
+                                .contentType("application/json")
+                ).andExpect(status().isBadRequest());
+
+        // Verify that Spring rejected the request before
+        // calling either service.
+        verifyNoInteractions(userService, shoppingCartService);
+    }
+    @Test
+    void updateQuantity_whenJsonIsMalformed_shouldReturnStatus400() throws Exception
+    {   // Arrange
+        int productId = 1;
+
+        Principal principal = () -> "user";
+
+        // Act and Assert: Send incomplete JSON.
+        mockMvc.perform(
+                        put("/cart/products/{productId}", productId)
+                                .principal(principal)
+                                .contentType("application/json")
+                                .content("{\"quantity\":")
+                ).andExpect(status().isBadRequest());
+
+        // Verify that neither service was called.
+        verifyNoInteractions(userService, shoppingCartService);
+    }
 }

@@ -179,4 +179,85 @@ class ShoppingCartControllerTest {
         // Verify that no unexpected service operations occurred.
         verifyNoMoreInteractions(userService, shoppingCartService);
     }
+    @Test
+    void addProduct_whenProductIsValid_shouldReturnUpdatedCartAndStatus201() throws Exception
+    {   // Arrange: Identify the authenticated customer.
+        int userId = 1;
+        int productId = 1;
+
+        Principal principal = () -> "user";
+
+        // Mock the authenticated customer.
+        User user = mock(User.class);
+
+        when(user.getId()).thenReturn(userId);
+
+        // Create the product being added to the shopping cart.
+        Product product = new Product(
+                productId,
+                "Zelda: Breath of the Wild",
+                new BigDecimal("59.99"),
+                1,
+                "An open-world adventure game.",
+                "Adventure",
+                50,
+                true,
+                "zelda.jpg"
+        );
+
+        // Create a detailed shopping cart item.
+        ShoppingCartItem shoppingCartItem = new ShoppingCartItem();
+
+        shoppingCartItem.setProduct(product);
+        shoppingCartItem.setQuantity(1);
+        shoppingCartItem.setDiscountPercent(BigDecimal.ZERO);
+
+        // Create the updated shopping cart.
+        ShoppingCart shoppingCart = new ShoppingCart();
+
+        shoppingCart.add(shoppingCartItem);
+
+        // Mock retrieval of the authenticated customer.
+        when(userService.getByUserName("user")).thenReturn(user);
+
+        // Mock the service returning the updated shopping cart.
+        when(shoppingCartService.addProduct(userId, productId)).thenReturn(shoppingCart);
+
+        // Act and Assert: Send the POST request.
+        mockMvc.perform(post("/cart/products/{productId}", productId).principal(principal))
+                // Verify HTTP 201 Created.
+                .andExpect(status().isCreated())
+                // Verify the shopping cart contains one product.
+                .andExpect(jsonPath("$.items").isMap())
+                .andExpect(jsonPath("$.items.length()").value(1))
+
+                // Verify the returned product details.
+                .andExpect(jsonPath("$.items['1'].product.productId")
+                        .value(1))
+                .andExpect(jsonPath("$.items['1'].product.name")
+                        .value("Zelda: Breath of the Wild"))
+                .andExpect(jsonPath("$.items['1'].product.price")
+                        .value(59.99))
+
+                // Verify quantity and discount.
+                .andExpect(jsonPath("$.items['1'].quantity")
+                        .value(1))
+                .andExpect(jsonPath("$.items['1'].discountPercent")
+                        .value(0))
+
+                // Verify the calculated shopping cart totals.
+                .andExpect(jsonPath("$.items['1'].lineTotal")
+                        .value(59.99))
+                .andExpect(jsonPath("$.total")
+                        .value(59.99));
+
+        // Verify that the authenticated customer was retrieved.
+        verify(userService, times(1)).getByUserName("user");
+
+        // Verify that the correct user and product IDs were submitted.
+        verify(shoppingCartService, times(1)).addProduct(userId, productId);
+
+        // Verify that no unexpected service operations occurred.
+        verifyNoMoreInteractions(userService, shoppingCartService);
+    }
 }

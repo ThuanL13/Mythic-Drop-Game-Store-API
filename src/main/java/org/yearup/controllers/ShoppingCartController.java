@@ -1,5 +1,6 @@
 package org.yearup.controllers;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.yearup.models.ShoppingCart;
@@ -37,9 +38,21 @@ public class ShoppingCartController {
         // Return only the shopping cart belonging to this user.
         return shoppingCartService.getByUserId(userId);
     }
+    @PostMapping("/products/{productId}")
+    @ResponseStatus(HttpStatus.CREATED)
+    public ShoppingCart addProduct(@PathVariable("productId") int productId, Principal principal) {
+        // Retrieve the username of the authenticated customer.
+        String userName = principal.getName();
 
-    // POST /cart/products/{productId}
-    // Add a product to the current user's shopping cart.
+        // Retrieve the customer from the database.
+        User user = userService.getByUserName(userName);
+
+        // Retrieve the customer's unique user ID.
+        int userId = user.getId();
+
+        // Add the product and return the updated shopping cart.
+        return shoppingCartService.addProduct(userId, productId);
+    }
 
     // PUT /cart/products/{productId}
     // Update the quantity of a product in the shopping cart.

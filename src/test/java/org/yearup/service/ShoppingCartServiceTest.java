@@ -338,4 +338,57 @@ class ShoppingCartServiceTest
         // Verify that no unexpected product operations occurred.
         verifyNoMoreInteractions(productService);
     }
+    @Test
+    void addProduct_whenProductIsOutOfStock_shouldThrowBadRequest()
+    {   // Arrange: Identify the customer and requested product.
+        int userId = 1;
+        int productId = 1;
+
+        // Create a product with zero available stock.
+        Product product = new Product(
+                productId,
+                "Zelda: Breath of the Wild",
+                new BigDecimal("59.99"),
+                1,
+                "An open-world adventure game.",
+                "Adventure",
+                0,
+                true,
+                "zelda.jpg"
+        );
+
+        // Mock the requested product lookup.
+        when(productService.getById(productId)).thenReturn(product);
+
+        // Simulate a product that is not already in the cart.
+        when(shoppingCartRepository.findByUserIdAndProductId(userId, productId)).thenReturn(null);
+
+        // Act: Attempt to add the out-of-stock product.
+        ResponseStatusException exception = assertThrows(ResponseStatusException.class, () ->
+                shoppingCartService.addProduct(userId, productId));
+
+        // Assert: Verify the correct HTTP status.
+        assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
+
+        // Verify the insufficient-stock exception reason.
+        assertEquals("Insufficient product stock", exception.getReason());
+
+        // Verify that inventory stock remained unchanged.
+        assertEquals(0, product.getStock());
+
+        // Verify that the requested product was retrieved.
+        verify(productService, times(1)).getById(productId);
+
+        // Verify that the user's existing cart item was checked.
+        verify(shoppingCartRepository, times(1)).findByUserIdAndProductId(userId, productId);
+
+        // Verify that no shopping cart record was saved.
+        verify(shoppingCartRepository, never()).save(any(CartItem.class));
+
+        // Verify that the updated shopping cart was not retrieved.
+        verify(shoppingCartRepository, never()).findByUserId(userId);
+
+        // Verify that no unexpected operations occurred.
+        verifyNoMoreInteractions(shoppingCartRepository, productService);
+    }
 }

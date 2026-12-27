@@ -14,6 +14,8 @@ import org.yearup.service.ShoppingCartService;
 import org.yearup.service.UserService;
 import org.yearup.models.Product;
 import org.yearup.models.ShoppingCartItem;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 
@@ -258,6 +260,77 @@ class ShoppingCartControllerTest {
         verify(shoppingCartService, times(1)).addProduct(userId, productId);
 
         // Verify that no unexpected service operations occurred.
+        verifyNoMoreInteractions(userService, shoppingCartService);
+    }
+    @Test
+    void addProduct_whenProductDoesNotExist_shouldReturnStatus404() throws Exception
+    {   // Arrange: Identify the authenticated customer.
+        int userId = 1;
+        int productId = 99999;
+
+        Principal principal = () -> "user";
+
+        // Mock the authenticated customer.
+        User user = mock(User.class);
+
+        when(user.getId()).thenReturn(userId);
+
+        // Mock retrieval of the authenticated customer.
+        when(userService.getByUserName("user")).thenReturn(user);
+
+        // Simulate the service rejecting a nonexistent product.
+        when(shoppingCartService.addProduct(userId, productId)).thenThrow(new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Product not found"
+                ));
+
+        // Act and Assert: Verify HTTP 404 Not Found.
+        mockMvc.perform(post("/cart/products/{productId}", productId).principal(principal))
+                .andExpect(status().isNotFound());
+
+        // Verify that the authenticated customer was retrieved.
+        verify(userService, times(1)).getByUserName("user");
+
+        // Verify that the correct IDs were submitted to the service.
+        verify(shoppingCartService, times(1)).addProduct(userId, productId);
+
+        // Verify that no unexpected operations occurred.
+        verifyNoMoreInteractions(userService, shoppingCartService);
+    }
+    @Test
+    void addProduct_whenStockIsInsufficient_shouldReturnStatus400() throws Exception
+    {   // Arrange: Identify the authenticated customer.
+        int userId = 1;
+        int productId = 1;
+
+        Principal principal = () -> "user";
+
+        // Mock the authenticated customer.
+        User user = mock(User.class);
+
+        when(user.getId()).thenReturn(userId);
+
+        // Mock retrieval of the authenticated customer.
+        when(userService.getByUserName("user")).thenReturn(user);
+
+        // Simulate the service rejecting insufficient stock.
+        when(shoppingCartService.addProduct(userId, productId)).thenThrow(new ResponseStatusException
+                (
+                        HttpStatus.BAD_REQUEST,
+                        "Insufficient product stock"
+                ));
+
+        // Act and Assert: Verify HTTP 400 Bad Request.
+        mockMvc.perform(post("/cart/products/{productId}", productId).principal(principal))
+                .andExpect(status().isBadRequest());
+
+        // Verify that the authenticated customer was retrieved.
+        verify(userService, times(1)).getByUserName("user");
+
+        // Verify that the correct IDs were submitted to the service.
+        verify(shoppingCartService, times(1)).addProduct(userId, productId);
+
+        // Verify that no unexpected operations occurred.
         verifyNoMoreInteractions(userService, shoppingCartService);
     }
 }

@@ -7,6 +7,7 @@ import org.yearup.models.ShoppingCart;
 import org.yearup.models.User;
 import org.yearup.service.ShoppingCartService;
 import org.yearup.service.UserService;
+import org.yearup.models.UpdateCartQuantityRequest;
 
 import java.security.Principal;
 
@@ -53,9 +54,22 @@ public class ShoppingCartController {
         // Add the product and return the updated shopping cart.
         return shoppingCartService.addProduct(userId, productId);
     }
+    @PutMapping("/products/{productId}")
+    public ShoppingCart updateQuantity(@PathVariable("productId") int productId,
+            @RequestBody UpdateCartQuantityRequest request,
+            Principal principal) {
+        // Retrieve the authenticated customer's username.
+        String userName = principal.getName();
 
-    // PUT /cart/products/{productId}
-    // Update the quantity of a product in the shopping cart.
+        // Retrieve the customer from the database.
+        User user = userService.getByUserName(userName);
+
+        // Retrieve the authenticated customer's ID.
+        int userId = user.getId();
+
+        // Update the requested product quantity and return the cart.
+        return shoppingCartService.updateQuantity(userId, productId, request.getQuantity());
+    }
 
     // DELETE /cart
     // Clear the current user's shopping cart.

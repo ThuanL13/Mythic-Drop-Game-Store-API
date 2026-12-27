@@ -333,4 +333,188 @@ class ShoppingCartControllerTest {
         // Verify that no unexpected operations occurred.
         verifyNoMoreInteractions(userService, shoppingCartService);
     }
+    @Test
+    void updateQuantity_whenQuantityIsValid_shouldReturnUpdatedCartAndStatus200() throws Exception
+    {   // Arrange
+        int userId = 1;
+        int productId = 1;
+
+        Principal principal = () -> "user";
+
+        User user = mock(User.class);
+        when(user.getId()).thenReturn(userId);
+
+        Product product = new Product(
+                productId,
+                "The Legend of Zelda: Breath of the Wild",
+                new BigDecimal("59.99"),
+                1,
+                "Open-world adventure game for Nintendo Switch.",
+                "Adventure",
+                50,
+                true,
+                "zelda-botw.jpg"
+        );
+
+        // Create the expected updated shopping cart.
+        ShoppingCartItem cartItem = new ShoppingCartItem();
+        cartItem.setProduct(product);
+        cartItem.setQuantity(5);
+
+        ShoppingCart shoppingCart = new ShoppingCart();
+        shoppingCart.add(cartItem);
+
+        when(userService.getByUserName("user")).thenReturn(user);
+
+        when(shoppingCartService.updateQuantity(userId, productId, 5)).thenReturn(shoppingCart);
+
+        // Act and Assert
+        mockMvc.perform(put("/cart/products/{productId}", productId)
+                                .principal(principal)
+                                .contentType("application/json")
+                                .content("""
+                                    {
+                                        "quantity": 5
+                                    }
+                                    """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items").isMap())
+                .andExpect(jsonPath("$.items.length()").value(1))
+                .andExpect(jsonPath("$.items['1'].product.productId")
+                        .value(1))
+                .andExpect(jsonPath("$.items['1'].quantity")
+                        .value(5))
+                .andExpect(jsonPath("$.items['1'].discountPercent")
+                        .value(0))
+                .andExpect(jsonPath("$.items['1'].lineTotal")
+                        .value(299.95))
+                .andExpect(jsonPath("$.total").value(299.95));
+
+        // Verify that the correct customer and quantity were used.
+        verify(userService, times(1)).getByUserName("user");
+
+        verify(shoppingCartService, times(1))
+                .updateQuantity(userId, productId, 5);
+
+        verifyNoMoreInteractions(userService, shoppingCartService);
+    }
+    @Test
+    void updateQuantity_whenQuantityIsZero_shouldReturnEmptyCartAndStatus200() throws Exception
+    {   // Arrange
+        int userId = 1;
+        int productId = 1;
+
+        Principal principal = () -> "user";
+
+        User user = mock(User.class);
+        when(user.getId()).thenReturn(userId);
+
+        ShoppingCart shoppingCart = new ShoppingCart();
+
+        when(userService.getByUserName("user")).thenReturn(user);
+
+        when(shoppingCartService.updateQuantity(userId, productId, 0))
+                .thenReturn(shoppingCart);
+
+        // Act and Assert
+        mockMvc.perform(
+                        put("/cart/products/{productId}", productId)
+                                .principal(principal)
+                                .contentType("application/json")
+                                .content("""
+                                    {
+                                        "quantity": 0
+                                    }
+                                    """)
+                )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items").isMap())
+                .andExpect(jsonPath("$.items").isEmpty())
+                .andExpect(jsonPath("$.total").value(0));
+
+        // Verify that zero was passed to the service.
+        verify(userService, times(1)).getByUserName("user");
+
+        verify(shoppingCartService, times(1))
+                .updateQuantity(userId, productId, 0);
+
+        verifyNoMoreInteractions(userService, shoppingCartService);
+    }
+    @Test
+    void updateQuantity_whenQuantityIsMissing_shouldReturnStatus400() throws Exception
+    {   // Arrange
+        int userId = 1;
+        int productId = 1;
+
+        Principal principal = () -> "user";
+
+        User user = mock(User.class);
+        when(user.getId()).thenReturn(userId);
+
+        when(userService.getByUserName("user")).thenReturn(user);
+
+        when(shoppingCartService.updateQuantity(userId, productId, null))
+                .thenThrow(new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST, "Quantity must be zero or greater"));
+
+        // Act and Assert
+        mockMvc.perform(
+                        put("/cart/products/{productId}", productId)
+                                .principal(principal)
+                                .contentType("application/json")
+                                .content("{}")
+                ).andExpect(status().isBadRequest());
+
+        // Verify that a missing quantity remained null.
+        verify(userService, times(1)).getByUserName("user");
+
+        verify(shoppingCartService, times(1))
+                .updateQuantity(userId, productId, null);
+
+        verifyNoMoreInteractions(userService, shoppingCartService);
+    }
+    @Test
+    void updateQuantity_whenQuantityExceedsStock_shouldReturnStatus400() throws Exception
+    {   // Arrange
+        int userId = 1;
+        int productId = 1;
+
+        Principal principal = () -> "user";
+
+        // Mock the authenticated customer.
+        User user = mock(User.class);
+        when(user.getId()).thenReturn(userId);
+
+        when(userService.getByUserName("user")).thenReturn(user);
+
+        // Simulate the service rejecting insufficient stock.
+        when(shoppingCartService.updateQuantity(
+                userId, productId, 51))
+                .thenThrow(new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "Insufficient product stock"));
+
+        // Act and Assert
+        mockMvc.perform(
+                        put("/cart/products/{productId}", productId)
+                                .principal(principal)
+                                .contentType("application/json")
+                                .content("""
+                                    {
+                                        "quantity": 51
+                                    }
+                                    """)
+                )
+                .andExpect(status().isBadRequest());
+
+        // Verify that the authenticated customer was retrieved.
+        verify(userService, times(1)).getByUserName("user");
+
+        // Verify that the correct quantity was passed to the service.
+        verify(shoppingCartService, times(1))
+                .updateQuantity(userId, productId, 51);
+
+        // Verify that no unexpected operations occurred.
+        verifyNoMoreInteractions(userService, shoppingCartService);
+    }
 }

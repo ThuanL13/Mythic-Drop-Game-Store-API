@@ -92,4 +92,46 @@ public class ShoppingCartService {
         // Return the complete updated shopping cart.
         return getByUserId(userId);
     }
+    @Transactional
+    public ShoppingCart updateQuantity(int userId, int productId, Integer quantity) {
+        // Reject missing or negative quantities.
+        if (quantity == null || quantity < 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Quantity must be zero or greater");
+        }
+        // Retrieve the requested product.
+        Product product = productService.getById(productId);
+
+        // Reject products that do not exist.
+        if (product == null) {throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found");
+        }
+
+        // Retrieve the cart item belonging to this customer.
+        CartItem cartItem = shoppingCartRepository.findByUserIdAndProductId(userId, productId);
+
+        // Reject products that are not in the customer's cart.
+        if (cartItem == null) {throw new ResponseStatusException(HttpStatus.NOT_FOUND,
+                "Product not found in shopping cart");
+        }
+
+        // Remove the cart item when the requested quantity is zero.
+        if (quantity == 0) {
+            shoppingCartRepository.delete(cartItem);
+
+            return getByUserId(userId);
+        }
+
+        // Reject quantities that exceed available inventory.
+        if (quantity > product.getStock()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Insufficient product stock");
+        }
+
+        // Replace the existing quantity with the requested quantity.
+        cartItem.setQuantity(quantity);
+
+        // Persist the updated shopping cart item.
+        shoppingCartRepository.save(cartItem);
+
+        // Return the customer's updated shopping cart.
+        return getByUserId(userId);
+    }
 }

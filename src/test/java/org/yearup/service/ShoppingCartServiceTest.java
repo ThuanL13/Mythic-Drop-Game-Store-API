@@ -456,4 +456,257 @@ class ShoppingCartServiceTest
         // Verify that no unexpected operations occurred.
         verifyNoMoreInteractions(shoppingCartRepository, productService);
     }
+    @Test
+    void updateQuantity_whenQuantityIncreases_shouldSaveUpdatedQuantity() {
+        // Arrange
+        int userId = 1;
+        int productId = 1;
+
+        Product product = new Product(
+                productId,
+                "The Legend of Zelda: Breath of the Wild",
+                new BigDecimal("59.99"),
+                1,
+                "Open-world adventure game for Nintendo Switch.",
+                "Adventure",
+                50,
+                true,
+                "zelda-botw.jpg"
+        );
+
+        // Create an existing cart item with a quantity of two.
+        CartItem existingCartItem = new CartItem();
+        existingCartItem.setCartItemId(5);
+        existingCartItem.setUserId(userId);
+        existingCartItem.setProductId(productId);
+        existingCartItem.setQuantity(2);
+
+        // Mock the product and shopping cart repository responses.
+        when(productService.getById(productId)).thenReturn(product);
+
+        when(shoppingCartRepository.findByUserIdAndProductId(userId, productId))
+                .thenReturn(existingCartItem);
+
+        when(shoppingCartRepository.save(existingCartItem)).thenReturn(existingCartItem);
+
+        when(shoppingCartRepository.findByUserId(userId)).thenReturn(List.of(existingCartItem));
+
+        // Act
+        ShoppingCart result = shoppingCartService.updateQuantity(userId, productId, 5);
+
+        // Assert
+        assertEquals(1, result.getItems().size());
+        assertTrue(result.contains(productId));
+
+        ShoppingCartItem resultItem = result.get(productId);
+
+        assertSame(product, resultItem.getProduct());
+        assertEquals(5, resultItem.getQuantity());
+        assertEquals(5, existingCartItem.getQuantity());
+        assertEquals(5, existingCartItem.getCartItemId());
+        assertEquals(userId, existingCartItem.getUserId());
+        assertEquals(productId, existingCartItem.getProductId());
+
+        assertEquals(BigDecimal.ZERO, resultItem.getDiscountPercent());
+        assertEquals(new BigDecimal("299.95"), resultItem.getLineTotal());
+        assertEquals(new BigDecimal("299.95"), result.getTotal());
+
+        // Verify that updating the cart did not reduce inventory.
+        assertEquals(50, product.getStock());
+
+        // Verify the expected repository and service interactions.
+        verify(shoppingCartRepository, times(1))
+                .findByUserIdAndProductId(userId, productId);
+
+        verify(shoppingCartRepository, times(1))
+                .save(same(existingCartItem));
+
+        verify(shoppingCartRepository, times(1)).findByUserId(userId);
+
+        verify(productService, times(2)).getById(productId);
+
+        verifyNoMoreInteractions(shoppingCartRepository, productService);
+    }
+    @Test
+    void updateQuantity_whenQuantityDecreases_shouldSaveUpdatedQuantity() {
+        // Arrange
+        int userId = 1;
+        int productId = 1;
+
+        Product product = new Product(
+                productId,
+                "The Legend of Zelda: Breath of the Wild",
+                new BigDecimal("59.99"),
+                1,
+                "Open-world adventure game for Nintendo Switch.",
+                "Adventure",
+                50,
+                true,
+                "zelda-botw.jpg"
+        );
+
+        // Create an existing cart item with a quantity of five.
+        CartItem existingCartItem = new CartItem();
+        existingCartItem.setCartItemId(5);
+        existingCartItem.setUserId(userId);
+        existingCartItem.setProductId(productId);
+        existingCartItem.setQuantity(5);
+
+        when(productService.getById(productId)).thenReturn(product);
+
+        when(shoppingCartRepository.findByUserIdAndProductId(userId, productId))
+                .thenReturn(existingCartItem);
+
+        when(shoppingCartRepository.save(existingCartItem)).thenReturn(existingCartItem);
+
+        when(shoppingCartRepository.findByUserId(userId)).thenReturn(List.of(existingCartItem));
+
+        // Act
+        ShoppingCart result = shoppingCartService.updateQuantity(userId, productId, 2);
+
+        // Assert
+        assertEquals(1, result.getItems().size());
+        assertTrue(result.contains(productId));
+        assertEquals(2, result.get(productId).getQuantity());
+        assertEquals(2, existingCartItem.getQuantity());
+
+        assertEquals(new BigDecimal("119.98"), result.get(productId).getLineTotal());
+
+        assertEquals(new BigDecimal("119.98"), result.getTotal());
+
+        // Verify that product inventory remains unchanged.
+        assertEquals(50, product.getStock());
+
+        verify(shoppingCartRepository, times(1))
+                .findByUserIdAndProductId(userId, productId);
+
+        verify(shoppingCartRepository, times(1)).save(same(existingCartItem));
+
+        verify(shoppingCartRepository, times(1)).findByUserId(userId);
+
+        verify(productService, times(2)).getById(productId);
+
+        verifyNoMoreInteractions(shoppingCartRepository, productService);
+    }
+    @Test
+    void updateQuantity_whenQuantityIsZero_shouldRemoveOnlyRequestedItem() {
+        // Arrange
+        int userId = 3;
+        int productId = 1;
+
+        Product zelda = new Product(
+                1,
+                "The Legend of Zelda: Breath of the Wild",
+                new BigDecimal("59.99"),
+                1,
+                "Open-world adventure game for Nintendo Switch.",
+                "Adventure",
+                50,
+                true,
+                "zelda-botw.jpg"
+        );
+
+        Product lastOfUs = new Product(
+                8,
+                "The Last of Us Part II",
+                new BigDecimal("39.99"),
+                1,
+                "Post-apocalyptic survival adventure continues.",
+                "Action",
+                20,
+                false,
+                "last-of-us-2.jpg"
+        );
+
+        Product gears = new Product(
+                10,
+                "Gears 5",
+                new BigDecimal("29.99"),
+                1,
+                "Third-person shooter with intense combat action.",
+                "Shooter",
+                25,
+                false,
+                "gears-5.jpg"
+        );
+
+        // Create the Zelda cart item that will be removed.
+        CartItem zeldaCartItem = new CartItem();
+        zeldaCartItem.setCartItemId(1);
+        zeldaCartItem.setUserId(userId);
+        zeldaCartItem.setProductId(1);
+        zeldaCartItem.setQuantity(1);
+
+        // Create the cart items that should remain.
+        CartItem lastOfUsCartItem = new CartItem();
+        lastOfUsCartItem.setCartItemId(2);
+        lastOfUsCartItem.setUserId(userId);
+        lastOfUsCartItem.setProductId(8);
+        lastOfUsCartItem.setQuantity(1);
+
+        CartItem gearsCartItem = new CartItem();
+        gearsCartItem.setCartItemId(3);
+        gearsCartItem.setUserId(userId);
+        gearsCartItem.setProductId(10);
+        gearsCartItem.setQuantity(1);
+
+        // Mock the requested product and existing cart item.
+        when(productService.getById(1)).thenReturn(zelda);
+
+        when(shoppingCartRepository.findByUserIdAndProductId(userId, productId))
+                .thenReturn(zeldaCartItem);
+
+        // Simulate the remaining cart after Zelda is deleted.
+        when(shoppingCartRepository.findByUserId(userId))
+                .thenReturn(List.of(lastOfUsCartItem, gearsCartItem));
+
+        when(productService.getById(8)).thenReturn(lastOfUs);
+
+        when(productService.getById(10)).thenReturn(gears);
+
+        // Act
+        ShoppingCart result = shoppingCartService.updateQuantity(userId, productId, 0);
+
+        // Assert
+        assertEquals(2, result.getItems().size());
+
+        // Verify that Zelda was removed.
+        assertFalse(result.contains(1));
+
+        // Verify that the other products remain unchanged.
+        assertTrue(result.contains(8));
+        assertTrue(result.contains(10));
+
+        assertEquals(1, result.get(8).getQuantity());
+        assertEquals(1, result.get(10).getQuantity());
+
+        assertEquals(new BigDecimal("39.99"), result.get(8).getLineTotal());
+
+        assertEquals(new BigDecimal("29.99"), result.get(10).getLineTotal());
+
+        assertEquals(new BigDecimal("69.98"), result.getTotal());
+
+        // Verify that inventory stock remains unchanged.
+        assertEquals(50, zelda.getStock());
+        assertEquals(20, lastOfUs.getStock());
+        assertEquals(25, gears.getStock());
+
+        // Verify that only Zelda's cart item was deleted.
+        verify(shoppingCartRepository, times(1))
+                .findByUserIdAndProductId(userId, productId);
+
+        verify(shoppingCartRepository, times(1)).delete(same(zeldaCartItem));
+
+        verify(shoppingCartRepository, never()).save(any(CartItem.class));
+
+        verify(shoppingCartRepository, never()).deleteByUserId(anyInt());
+
+        verify(shoppingCartRepository, times(1)).findByUserId(userId);
+
+        verify(productService, times(1)).getById(1);
+        verify(productService, times(1)).getById(8);
+        verify(productService, times(1)).getById(10);
+
+        verifyNoMoreInteractions(shoppingCartRepository, productService);
+    }
 }

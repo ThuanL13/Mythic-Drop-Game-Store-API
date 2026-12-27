@@ -11,6 +11,8 @@ import org.yearup.models.ShoppingCart;
 import org.yearup.models.ShoppingCartItem;
 import org.yearup.repository.ShoppingCartRepository;
 import org.mockito.ArgumentCaptor;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -307,5 +309,33 @@ class ShoppingCartServiceTest
         verify(productService, times(2)).getById(productId);
 
         verifyNoMoreInteractions(shoppingCartRepository, productService);
+    }
+    @Test
+    void addProduct_whenProductDoesNotExist_shouldThrowNotFound()
+    {   // Arrange: Identify the customer and nonexistent product.
+        int userId = 1;
+        int productId = 99999;
+
+        // Simulate a product that does not exist in the database.
+        when(productService.getById(productId)).thenReturn(null);
+
+        // Act: Attempt to add the nonexistent product.
+        ResponseStatusException exception = assertThrows(ResponseStatusException.class, () ->
+                shoppingCartService.addProduct(userId, productId));
+
+        // Assert: Verify the correct HTTP status.
+        assertEquals(HttpStatus.NOT_FOUND, exception.getStatusCode());
+
+        // Verify the exception reason.
+        assertEquals("Product not found", exception.getReason());
+
+        // Verify that the requested product was looked up.
+        verify(productService, times(1)).getById(productId);
+
+        // Verify that no shopping cart operations occurred.
+        verifyNoInteractions(shoppingCartRepository);
+
+        // Verify that no unexpected product operations occurred.
+        verifyNoMoreInteractions(productService);
     }
 }

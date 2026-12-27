@@ -134,4 +134,12 @@ public class ShoppingCartService {
         // Return the customer's updated shopping cart.
         return getByUserId(userId);
     }
+    @Transactional
+    public ShoppingCart clearCart(int userId)
+    {   // Delete all shopping cart items belonging to this customer.
+        shoppingCartRepository.deleteByUserId(userId);
+
+        // Return an empty shopping cart after clearing the items.
+        return new ShoppingCart();
+    }
 }

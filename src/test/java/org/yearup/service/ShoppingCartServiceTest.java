@@ -929,4 +929,51 @@ class ShoppingCartServiceTest
 
         verifyNoMoreInteractions(shoppingCartRepository, productService);
     }
+    @Test
+    void clearCart_whenCartHasItems_shouldDeleteCustomerItemsAndReturnEmptyCart()
+    {   // Arrange
+        int userId = 1;
+
+        // Act
+        ShoppingCart result = shoppingCartService.clearCart(userId);
+
+        // Assert
+        assertNotNull(result);
+        assertTrue(result.getItems().isEmpty());
+        assertEquals(BigDecimal.ZERO, result.getTotal());
+
+        // Verify that only the specified customer's items were deleted.
+        verify(shoppingCartRepository, times(1)).deleteByUserId(userId);
+
+        // Verify that the entire shopping cart table was not cleared.
+        verify(shoppingCartRepository, never()).deleteAll();
+
+        // Verify that no product information was accessed or modified.
+        verifyNoInteractions(productService);
+
+        // Verify that no unexpected repository operations occurred.
+        verifyNoMoreInteractions(shoppingCartRepository);
+    }
+    @Test
+    void clearCart_whenCartIsAlreadyEmpty_shouldReturnEmptyCart()
+    {   // Arrange
+        int userId = 3;
+
+        // Act
+        ShoppingCart result = shoppingCartService.clearCart(userId);
+
+        // Assert
+        assertNotNull(result);
+        assertTrue(result.getItems().isEmpty());
+        assertEquals(BigDecimal.ZERO, result.getTotal());
+
+        // Verify that the deletion used the correct customer ID.
+        verify(shoppingCartRepository, times(1)).deleteByUserId(userId);
+
+        // Verify that no other repository operations occurred.
+        verifyNoMoreInteractions(shoppingCartRepository);
+
+        // Verify that product inventory was not accessed.
+        verifyNoInteractions(productService);
+    }
 }

@@ -709,4 +709,224 @@ class ShoppingCartServiceTest
 
         verifyNoMoreInteractions(shoppingCartRepository, productService);
     }
+    @Test
+    void updateQuantity_whenQuantityIsNull_shouldThrowBadRequest()
+    {   // Arrange
+        int userId = 1;
+        int productId = 1;
+
+        // Act
+        ResponseStatusException exception = assertThrows(ResponseStatusException.class, () ->
+                        shoppingCartService.updateQuantity(userId, productId, null));
+
+        // Assert
+        assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
+
+        assertEquals("Quantity must be zero or greater", exception.getReason());
+
+        // Verify that invalid requests never access the database.
+        verifyNoInteractions(shoppingCartRepository, productService);
+    }
+    @Test
+    void updateQuantity_whenQuantityIsNegative_shouldThrowBadRequest()
+    {   // Arrange
+        int userId = 1;
+        int productId = 1;
+
+        // Act
+        ResponseStatusException exception = assertThrows(ResponseStatusException.class, () ->
+                shoppingCartService.updateQuantity(userId, productId, -1));
+
+        // Assert
+        assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
+
+        assertEquals("Quantity must be zero or greater", exception.getReason());
+
+        // Verify that no repository or product service calls occurred.
+        verifyNoInteractions(shoppingCartRepository, productService);
+    }
+    @Test
+    void updateQuantity_whenProductDoesNotExist_shouldThrowNotFound()
+    {   // Arrange
+        int userId = 1;
+        int productId = 99999;
+
+        when(productService.getById(productId)).thenReturn(null);
+
+        // Act
+        ResponseStatusException exception = assertThrows(ResponseStatusException.class, () ->
+                shoppingCartService.updateQuantity(userId, productId, 2));
+
+        // Assert
+        assertEquals(HttpStatus.NOT_FOUND, exception.getStatusCode());
+
+        assertEquals("Product not found", exception.getReason());
+
+        // Verify that no cart records were accessed or modified.
+        verify(productService, times(1)).getById(productId);
+        verifyNoInteractions(shoppingCartRepository);
+        verifyNoMoreInteractions(productService);
+    }
+    @Test
+    void updateQuantity_whenProductIsNotInCustomerCart_shouldThrowNotFound()
+    {   // Arrange
+        int userId = 1;
+        int productId = 8;
+
+        Product product = new Product(
+                productId,
+                "The Last of Us Part II",
+                new BigDecimal("39.99"),
+                1,
+                "Post-apocalyptic survival adventure continues.",
+                "Action",
+                20,
+                false,
+                "last-of-us-2.jpg"
+        );
+
+        when(productService.getById(productId)).thenReturn(product);
+
+        // The product does not exist in this customer's cart.
+        when(shoppingCartRepository.findByUserIdAndProductId(userId, productId)).thenReturn(null);
+
+        // Act
+        ResponseStatusException exception = assertThrows(ResponseStatusException.class, () ->
+                shoppingCartService.updateQuantity(userId, productId, 3));
+
+        // Assert
+        assertEquals(HttpStatus.NOT_FOUND, exception.getStatusCode());
+
+        assertEquals("Product not found in shopping cart", exception.getReason());
+
+        // Verify that the lookup used the correct customer ID.
+        verify(shoppingCartRepository, times(1))
+                .findByUserIdAndProductId(userId, productId);
+
+        // Verify that no shopping cart records were modified.
+        verify(shoppingCartRepository, never()).save(any(CartItem.class));
+
+        verify(shoppingCartRepository, never()).delete(any(CartItem.class));
+
+        verify(productService, times(1)).getById(productId);
+
+        verifyNoMoreInteractions(shoppingCartRepository, productService);
+    }
+    @Test
+    void updateQuantity_whenQuantityExceedsStock_shouldThrowBadRequest()
+    {   // Arrange
+        int userId = 1;
+        int productId = 1;
+
+        Product product = new Product(
+                productId,
+                "The Legend of Zelda: Breath of the Wild",
+                new BigDecimal("59.99"),
+                1,
+                "Open-world adventure game for Nintendo Switch.",
+                "Adventure",
+                50,
+                true,
+                "zelda-botw.jpg"
+        );
+
+        CartItem existingCartItem = new CartItem();
+        existingCartItem.setCartItemId(5);
+        existingCartItem.setUserId(userId);
+        existingCartItem.setProductId(productId);
+        existingCartItem.setQuantity(2);
+
+        when(productService.getById(productId)).thenReturn(product);
+
+        when(shoppingCartRepository.findByUserIdAndProductId(userId, productId))
+                .thenReturn(existingCartItem);
+
+        // Act
+        ResponseStatusException exception = assertThrows(ResponseStatusException.class, () ->
+                shoppingCartService.updateQuantity(userId, productId, 51));
+
+        // Assert
+        assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
+
+        assertEquals("Insufficient product stock", exception.getReason());
+
+        // Verify that the original quantity and stock remain unchanged.
+        assertEquals(2, existingCartItem.getQuantity());
+        assertEquals(50, product.getStock());
+
+        verify(shoppingCartRepository, times(1))
+                .findByUserIdAndProductId(userId, productId);
+
+        verify(shoppingCartRepository, never()).save(any(CartItem.class));
+
+        verify(shoppingCartRepository, never()).delete(any(CartItem.class));
+
+        verify(productService, times(1)).getById(productId);
+
+        verifyNoMoreInteractions(shoppingCartRepository, productService);
+    }
+    @Test
+    void updateQuantity_whenQuantityEqualsStock_shouldSaveUpdatedQuantity()
+    {   // Arrange
+        int userId = 1;
+        int productId = 1;
+
+        Product product = new Product(
+                productId,
+                "The Legend of Zelda: Breath of the Wild",
+                new BigDecimal("59.99"),
+                1,
+                "Open-world adventure game for Nintendo Switch.",
+                "Adventure",
+                50,
+                true,
+                "zelda-botw.jpg"
+        );
+
+        CartItem existingCartItem = new CartItem();
+        existingCartItem.setCartItemId(5);
+        existingCartItem.setUserId(userId);
+        existingCartItem.setProductId(productId);
+        existingCartItem.setQuantity(2);
+
+        when(productService.getById(productId)).thenReturn(product);
+
+        when(shoppingCartRepository.findByUserIdAndProductId(userId, productId))
+                .thenReturn(existingCartItem);
+
+        when(shoppingCartRepository.save(existingCartItem))
+                .thenReturn(existingCartItem);
+
+        when(shoppingCartRepository.findByUserId(userId))
+                .thenReturn(List.of(existingCartItem));
+
+        // Act
+        ShoppingCart result = shoppingCartService
+                .updateQuantity(userId, productId, 50);
+
+        // Assert
+        assertEquals(1, result.getItems().size());
+        assertTrue(result.contains(productId));
+
+        assertEquals(50, result.get(productId).getQuantity());
+        assertEquals(50, existingCartItem.getQuantity());
+
+        assertEquals(new BigDecimal("2999.50"), result.get(productId).getLineTotal());
+
+        assertEquals(new BigDecimal("2999.50"), result.getTotal());
+
+        // Verify that adding items to the cart does not reduce stock.
+        assertEquals(50, product.getStock());
+
+        verify(shoppingCartRepository, times(1))
+                .findByUserIdAndProductId(userId, productId);
+
+        verify(shoppingCartRepository, times(1)).save(same(existingCartItem));
+
+        verify(shoppingCartRepository, times(1)).findByUserId(userId);
+
+        verify(productService, times(2)).getById(productId);
+
+        verifyNoMoreInteractions(shoppingCartRepository, productService);
+    }
 }

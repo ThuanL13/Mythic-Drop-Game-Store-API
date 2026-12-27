@@ -391,4 +391,69 @@ class ShoppingCartServiceTest
         // Verify that no unexpected operations occurred.
         verifyNoMoreInteractions(shoppingCartRepository, productService);
     }
+    @Test
+    void addProduct_whenCartQuantityExceedsStock_shouldThrowBadRequest()
+    {   // Arrange: Identify the customer and requested product.
+        int userId = 1;
+        int productId = 1;
+
+        // Create a product with only five available units.
+        Product product = new Product(
+                productId,
+                "Zelda: Breath of the Wild",
+                new BigDecimal("59.99"),
+                1,
+                "An open-world adventure game.",
+                "Adventure",
+                5,
+                true,
+                "zelda.jpg"
+        );
+        // Create an existing cart item at the inventory limit.
+        CartItem existingCartItem = new CartItem();
+        existingCartItem.setCartItemId(5);
+        existingCartItem.setUserId(userId);
+        existingCartItem.setProductId(productId);
+        existingCartItem.setQuantity(5);
+
+        // Mock the requested product lookup.
+        when(productService.getById(productId)).thenReturn(product);
+
+        // Mock the existing shopping cart item.
+        when(shoppingCartRepository.findByUserIdAndProductId(userId, productId)).thenReturn(existingCartItem);
+
+        // Act: Attempt to increase the cart quantity to six.
+        ResponseStatusException exception = assertThrows(ResponseStatusException.class, () ->
+                shoppingCartService.addProduct(userId, productId));
+
+        // Assert: Verify the correct HTTP status.
+        assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
+
+        // Verify the insufficient-stock exception reason.
+        assertEquals("Insufficient product stock", exception.getReason());
+
+        // Verify that the original cart item remained unchanged.
+        assertEquals(5, existingCartItem.getCartItemId());
+        assertEquals(userId, existingCartItem.getUserId());
+        assertEquals(productId, existingCartItem.getProductId());
+        assertEquals(5, existingCartItem.getQuantity());
+
+        // Verify that inventory stock remained unchanged.
+        assertEquals(5, product.getStock());
+
+        // Verify the requested product lookup.
+        verify(productService, times(1)).getById(productId);
+
+        // Verify the existing cart item lookup.
+        verify(shoppingCartRepository, times(1)).findByUserIdAndProductId(userId, productId);
+
+        // Verify that no shopping cart item was saved.
+        verify(shoppingCartRepository, never()).save(any(CartItem.class));
+
+        // Verify that the updated cart was not retrieved.
+        verify(shoppingCartRepository, never()).findByUserId(userId);
+
+        // Verify that no unexpected operations occurred.
+        verifyNoMoreInteractions(shoppingCartRepository, productService);
+    }
 }

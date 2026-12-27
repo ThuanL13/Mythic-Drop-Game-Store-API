@@ -70,7 +70,18 @@ public class ShoppingCartController {
         // Update the requested product quantity and return the cart.
         return shoppingCartService.updateQuantity(userId, productId, request.getQuantity());
     }
+    @DeleteMapping
+    public ShoppingCart clearCart(Principal principal)
+    {   // Retrieve the authenticated customer's username.
+        String userName = principal.getName();
 
-    // DELETE /cart
-    // Clear the current user's shopping cart.
+        // Retrieve the customer from the database.
+        User user = userService.getByUserName(userName);
+
+        // Retrieve the authenticated customer's ID.
+        int userId = user.getId();
+
+        // Clear only this customer's shopping cart.
+        return shoppingCartService.clearCart(userId);
+    }
 }

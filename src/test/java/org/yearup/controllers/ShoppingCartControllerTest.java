@@ -674,4 +674,80 @@ class ShoppingCartControllerTest {
         // Verify that neither service was called.
         verifyNoInteractions(userService, shoppingCartService);
     }
+    @Test
+    void clearCart_whenCustomerIsAuthenticated_shouldReturnEmptyCartAndStatus200()
+            throws Exception
+    {   // Arrange
+        int userId = 1;
+
+        Principal principal = () -> "user";
+
+        // Mock the authenticated customer.
+        User user = mock(User.class);
+        when(user.getId()).thenReturn(userId);
+
+        // Create the expected empty shopping cart.
+        ShoppingCart shoppingCart = new ShoppingCart();
+
+        // Mock retrieval of the authenticated customer.
+        when(userService.getByUserName("user")).thenReturn(user);
+
+        // Mock the service returning an empty cart.
+        when(shoppingCartService.clearCart(userId)).thenReturn(shoppingCart);
+
+        // Act and Assert: Send the DELETE request.
+        mockMvc.perform(delete("/cart").principal(principal))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items").isMap())
+                .andExpect(jsonPath("$.items").isEmpty())
+                .andExpect(jsonPath("$.total").value(0));
+
+        // Verify that the authenticated customer was retrieved.
+        verify(userService, times(1)).getByUserName("user");
+
+        // Verify that the correct customer's cart was cleared.
+        verify(shoppingCartService, times(1)).clearCart(userId);
+
+        // Verify that no unexpected operations occurred.
+        verifyNoMoreInteractions(userService, shoppingCartService);
+    }
+    @Test
+    void clearCart_whenCalledRepeatedly_shouldReturnEmptyCartAndStatus200() throws Exception
+    {   // Arrange
+        int userId = 3;
+
+        Principal principal = () -> "george";
+
+        // Mock George's user information.
+        User user = mock(User.class);
+        when(user.getId()).thenReturn(userId);
+
+        // Mock retrieval of George's account.
+        when(userService.getByUserName("george")).thenReturn(user);
+
+        // Return an empty shopping cart for both requests.
+        when(shoppingCartService.clearCart(userId))
+                .thenReturn(new ShoppingCart(), new ShoppingCart());
+
+        // Act and Assert: Clear the shopping cart.
+        mockMvc.perform(delete("/cart").principal(principal))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items").isEmpty())
+                .andExpect(jsonPath("$.total").value(0));
+
+        // Clear the shopping cart a second time.
+        mockMvc.perform(delete("/cart").principal(principal))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items").isEmpty())
+                .andExpect(jsonPath("$.total").value(0));
+
+        // Verify that George was identified for both requests.
+        verify(userService, times(2)).getByUserName("george");
+
+        // Verify that both requests targeted George's cart.
+        verify(shoppingCartService, times(2)).clearCart(userId);
+
+        // Verify that no unexpected operations occurred.
+        verifyNoMoreInteractions(userService, shoppingCartService);
+    }
 }

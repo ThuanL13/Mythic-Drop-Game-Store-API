@@ -14,6 +14,7 @@ import org.yearup.models.Profile;
 import org.yearup.models.User;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.dao.DataIntegrityViolationException;
 
 import org.yearup.repository.OrderRepository;
 import org.yearup.repository.OrderLineItemRepository;
@@ -453,4 +454,276 @@ class OrderServiceTest {
         // No order should be created or cart cleared.
         verifyNoInteractions(orderRepository, orderLineItemRepository, shoppingCartService);
     }
+
+    // Creates a valid shipping profile for checkout tests.
+    private Profile createValidProfile(int userId) {
+
+        Profile profile = new Profile();
+
+        profile.setUserId(userId);
+        profile.setAddress("789 Oak Avenue");
+        profile.setCity("Dallas");
+        profile.setState("TX");
+        profile.setZip("75051");
+
+        return profile;
+    }
+
+    // Creates a shopping cart item with the requested quantity.
+    private CartItem createCartItem(
+            int userId, int productId, int quantity) {
+
+        CartItem cartItem = new CartItem();
+
+        cartItem.setUserId(userId);
+        cartItem.setProductId(productId);
+        cartItem.setQuantity(quantity);
+
+        return cartItem;
+    }
+
+    // Creates a product with a specified price and stock quantity.
+    private Product createProduct(
+            int productId, BigDecimal price, int stock) {
+
+        Product product = new Product();
+
+        product.setProductId(productId);
+        product.setName("The Legend of Zelda: Breath of the Wild");
+        product.setPrice(price);
+        product.setStock(stock);
+
+        return product;
+    }
+    // Mocks the dependencies required for a single-product checkout.
+    private void mockCheckoutDependencies(int userId, CartItem cartItem, Product product) {
+        User user = mock(User.class);
+        when(userRepository.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
+
+        when(shoppingCartRepository.findByUserId(userId)).thenReturn(List.of(cartItem));
+
+        when(profileService.getByUserId(userId)).thenReturn(createValidProfile(userId));
+
+        when(productRepository.findByIdForUpdate(cartItem.getProductId()))
+                .thenReturn(Optional.of(product));
+    }
+    @Test
+    void checkout_whenStockIsInsufficient_shouldThrowBadRequest() {
+        // Arrange
+        int userId = 1;
+
+        CartItem cartItem = createCartItem(userId, 1, 6);
+        Product product = createProduct(
+                1, new BigDecimal("59.99"), 5);
+
+        mockCheckoutDependencies(userId, cartItem, product);
+        // Act
+        ResponseStatusException exception = assertThrows(ResponseStatusException.class,
+                () -> orderService.checkout(userId));
+        // Assert
+        assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
+
+        assertEquals("Insufficient stock for " + product.getName(),
+                exception.getReason());
+
+        // Verify the original inventory remains unchanged.
+        assertEquals(5, product.getStock());
+        verify(productRepository, never()).saveAll(any());
+
+        // No order should be created or cart cleared.
+        verifyNoInteractions(
+                orderRepository,
+                orderLineItemRepository,
+                shoppingCartService
+        );
+    }
+    @Test
+    void checkout_whenQuantityIsZero_shouldThrowBadRequest() {
+        // Arrange
+        int userId = 1;
+
+        CartItem cartItem = createCartItem(userId, 1, 0);
+        Product product = createProduct(
+                1, new BigDecimal("59.99"), 50);
+
+        mockCheckoutDependencies(userId, cartItem, product);
+        // Act
+        ResponseStatusException exception = assertThrows(ResponseStatusException.class,
+                () -> orderService.checkout(userId));
+
+        // Assert
+        assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
+
+        assertEquals("Invalid shopping cart quantity",
+                exception.getReason());
+
+        assertEquals(50, product.getStock());
+        verify(productRepository, never()).saveAll(any());
+        verifyNoInteractions(
+                orderRepository,
+                orderLineItemRepository,
+                shoppingCartService);
+    }
+    @Test
+    void checkout_whenQuantityIsNegative_shouldThrowBadRequest() {
+        // Arrange
+        int userId = 1;
+
+        CartItem cartItem = createCartItem(userId, 1, -2);
+
+        Product product = createProduct(
+                1, new BigDecimal("59.99"), 50);
+
+        mockCheckoutDependencies(userId, cartItem, product);
+        // Act
+        ResponseStatusException exception = assertThrows(ResponseStatusException.class,
+                () -> orderService.checkout(userId));
+
+        // Assert
+        assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
+
+        assertEquals("Invalid shopping cart quantity",
+                exception.getReason());
+
+        // Negative quantities must not increase inventory.
+        assertEquals(50, product.getStock());
+        verify(productRepository, never()).saveAll(any());
+
+        verifyNoInteractions(
+                orderRepository,
+                orderLineItemRepository,
+                shoppingCartService);
+    }
+    @Test
+    void checkout_whenProductPriceIsNegative_shouldThrowBadRequest() {
+        // Arrange
+        int userId = 1;
+
+        CartItem cartItem = createCartItem(userId, 1, 1);
+
+        Product product = createProduct(1, new BigDecimal("-9.99"), 50);
+
+        mockCheckoutDependencies(userId, cartItem, product);
+        // Act
+        ResponseStatusException exception = assertThrows(ResponseStatusException.class,
+                () -> orderService.checkout(userId));
+
+        // Assert
+        assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
+        assertEquals("Invalid product price", exception.getReason());
+
+        assertEquals(50, product.getStock());
+
+        verify(productRepository, never()).saveAll(any());
+
+        verifyNoInteractions(
+                orderRepository,
+                orderLineItemRepository,
+                shoppingCartService);
+    }
+    @Test
+    void checkout_whenQuantityEqualsStock_shouldReduceStockToZero() {
+        // Arrange
+        int userId = 1;
+        CartItem cartItem = createCartItem(userId, 1, 5);
+
+        Product product = createProduct(1, new BigDecimal("59.99"), 5);
+
+        mockCheckoutDependencies(userId, cartItem, product);
+        // Simulate MySQL generating the order ID.
+        when(orderRepository.save(any(Order.class))).thenAnswer(invocation -> {
+            Order order = invocation.getArgument(0);
+            order.setOrderId(101);
+
+            return order;
+        });
+
+        // Act
+        Order result = orderService.checkout(userId);
+
+        // Assert
+        assertNotNull(result);
+        assertEquals(101, result.getOrderId());
+        assertEquals(userId, result.getUserId());
+
+        // Verify that all remaining units were purchased.
+        assertEquals(0, product.getStock());
+
+        verify(orderRepository, times(1)).save(any(Order.class));
+
+        verify(orderLineItemRepository, times(1)).saveAll(any());
+
+        verify(productRepository, times(1)).saveAll(List.of(product));
+
+        verify(shoppingCartService, times(1)).clearCart(userId);
+    }
+    @Test
+    void checkout_whenOrderSaveFails_shouldNotClearCart() {
+        // Arrange
+        int userId = 1;
+
+        CartItem cartItem = createCartItem(userId, 1, 2);
+
+        Product product = createProduct(1, new BigDecimal("59.99"), 50);
+        mockCheckoutDependencies(userId, cartItem, product);
+
+        // Simulate a database failure when saving the order.
+        when(orderRepository.save(any(Order.class))).thenThrow(new DataIntegrityViolationException(
+                "Unable to save order"));
+
+        // Act
+        DataIntegrityViolationException exception = assertThrows(
+                DataIntegrityViolationException.class, () -> orderService.checkout(userId)
+        );
+        // Assert
+        assertEquals("Unable to save order", exception.getMessage()
+        );
+        assertEquals(50, product.getStock());
+        verify(orderRepository, times(1)).save(any(Order.class));
+
+        verify(productRepository, never()).saveAll(any());
+        // Checkout must stop before saving lines or clearing the cart.
+        verifyNoInteractions(orderLineItemRepository, shoppingCartService);
+    }
+    @Test
+    void checkout_whenOrderLineSaveFails_shouldNotClearCart() {
+        // Arrange
+        int userId = 1;
+
+        CartItem cartItem = createCartItem(userId, 1, 2);
+
+        Product product = createProduct(1, new BigDecimal("59.99"), 50);
+
+        mockCheckoutDependencies(userId, cartItem, product);
+        // Simulate successful order creation.
+        when(orderRepository.save(any(Order.class))).thenAnswer(invocation -> {
+            Order order = invocation.getArgument(0);
+            order.setOrderId(102);
+            return order;
+        });
+
+        // Simulate a failure while saving purchased products.
+        when(orderLineItemRepository.saveAll(any())).thenThrow(new DataIntegrityViolationException(
+                "Unable to save order line items"));
+
+        // Act
+        DataIntegrityViolationException exception = assertThrows(DataIntegrityViolationException.class,
+                () -> orderService.checkout(userId));
+
+        // Assert
+        assertEquals("Unable to save order line items", exception.getMessage());
+
+        verify(orderRepository, times(1)).save(any(Order.class));
+
+        verify(orderLineItemRepository, times(1)).saveAll(any());
+
+        // Inventory should not be deducted.
+        assertEquals(50, product.getStock());
+
+        verify(productRepository, never()).saveAll(any());
+
+        // The customer's cart must remain untouched.
+        verifyNoInteractions(shoppingCartService);
+    }
+
 }

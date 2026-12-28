@@ -12,6 +12,8 @@ import org.yearup.models.OrderLineItem;
 import org.yearup.models.Product;
 import org.yearup.models.Profile;
 import org.yearup.models.User;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 import org.yearup.repository.OrderRepository;
 import org.yearup.repository.OrderLineItemRepository;
@@ -218,5 +220,237 @@ class OrderServiceTest {
                 .clearCart(userId);
 
         verifyNoMoreInteractions(shoppingCartService);
+    }
+    @Test
+    void checkout_whenCustomerDoesNotExist_shouldThrowNotFound() {
+        // Arrange
+        int userId = 999;
+        when(userRepository.findByIdForUpdate(userId)).thenReturn(Optional.empty());
+
+        // Act
+        ResponseStatusException exception = assertThrows(ResponseStatusException.class,
+                () -> orderService.checkout(userId));
+
+        // Assert
+        assertEquals(HttpStatus.NOT_FOUND, exception.getStatusCode());
+
+        assertEquals("Customer not found", exception.getReason());
+
+        verify(userRepository, times(1)).findByIdForUpdate(userId);
+
+        // Checkout should stop before accessing other dependencies.
+        verifyNoInteractions(
+                shoppingCartRepository,
+                profileService,
+                productRepository,
+                orderRepository,
+                orderLineItemRepository,
+                shoppingCartService
+        );
+    }
+    @Test
+    void checkout_whenCartIsEmpty_shouldThrowBadRequest() {
+        // Arrange
+        int userId = 1;
+        User user = mock(User.class);
+
+        when(userRepository.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
+        when(shoppingCartRepository.findByUserId(userId)).thenReturn(List.of());
+
+        // Act
+        ResponseStatusException exception = assertThrows(ResponseStatusException.class, () ->
+                orderService.checkout(userId));
+
+        // Assert
+        assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
+
+        assertEquals("Shopping cart is empty", exception.getReason());
+
+        verify(userRepository, times(1)).findByIdForUpdate(userId);
+
+        verify(shoppingCartRepository, times(1)).findByUserId(userId);
+
+        // No order or inventory operations should occur.
+        verifyNoInteractions(
+                profileService,
+                productRepository,
+                orderRepository,
+                orderLineItemRepository,
+                shoppingCartService
+        );
+    }
+    @Test
+    void checkout_whenProfileDoesNotExist_shouldThrowNotFound() {
+        // Arrange
+        int userId = 1;
+
+        User user = mock(User.class);
+        CartItem cartItem = new CartItem();
+        cartItem.setUserId(userId);
+        cartItem.setProductId(1);
+        cartItem.setQuantity(1);
+
+        when(userRepository.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
+
+        when(shoppingCartRepository.findByUserId(userId)).thenReturn(List.of(cartItem));
+
+        when(profileService.getByUserId(userId)).thenThrow(new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Profile not found"));
+        // Act
+        ResponseStatusException exception = assertThrows(ResponseStatusException.class, () ->
+                orderService.checkout(userId));
+
+        // Assert
+        assertEquals(HttpStatus.NOT_FOUND, exception.getStatusCode());
+
+        assertEquals("Profile not found", exception.getReason());
+
+        verify(profileService, times(1)).getByUserId(userId);
+
+        // Preserve the customer's cart and inventory.
+        verifyNoInteractions(
+                productRepository,
+                orderRepository,
+                orderLineItemRepository,
+                shoppingCartService
+        );
+    }
+
+    @Test
+    void checkout_whenShippingAddressIsBlank_shouldThrowBadRequest() {
+        // Arrange
+        int userId = 1;
+        User user = mock(User.class);
+
+        CartItem cartItem = new CartItem();
+        cartItem.setUserId(userId);
+        cartItem.setProductId(1);
+        cartItem.setQuantity(1);
+        // Create a profile with a whitespace-only address.
+        Profile profile = new Profile();
+
+        profile.setUserId(userId);
+        profile.setAddress("   ");
+        profile.setCity("Dallas");
+        profile.setState("TX");
+        profile.setZip("75051");
+
+        when(userRepository.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
+
+        when(shoppingCartRepository.findByUserId(userId)).thenReturn(List.of(cartItem));
+
+        when(profileService.getByUserId(userId)).thenReturn(profile);
+
+        // Act
+        ResponseStatusException exception = assertThrows(ResponseStatusException.class, () ->
+                orderService.checkout(userId));
+
+        // Assert
+        assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
+
+        assertEquals("Address is required for checkout", exception.getReason());
+
+        verify(profileService, times(1)).getByUserId(userId);
+
+        // Invalid shipping details should prevent order creation.
+        verifyNoInteractions(
+                productRepository,
+                orderRepository,
+                orderLineItemRepository,
+                shoppingCartService
+        );
+    }
+    @Test
+    void checkout_whenShippingAddressIsTooLong_shouldThrowBadRequest() {
+        // Arrange
+        int userId = 1;
+
+        User user = mock(User.class);
+
+        CartItem cartItem = new CartItem();
+        cartItem.setUserId(userId);
+        cartItem.setProductId(1);
+        cartItem.setQuantity(1);
+
+        Profile profile = new Profile();
+        profile.setUserId(userId);
+
+        // Generate an address containing 101 characters.
+        profile.setAddress("A".repeat(101));
+
+        profile.setCity("Dallas");
+        profile.setState("TX");
+        profile.setZip("75051");
+
+        when(userRepository.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
+
+        when(shoppingCartRepository.findByUserId(userId)).thenReturn(List.of(cartItem));
+
+        when(profileService.getByUserId(userId)).thenReturn(profile);
+
+        // Act
+        ResponseStatusException exception = assertThrows(ResponseStatusException.class, () ->
+                orderService.checkout(userId));
+
+        // Assert
+        assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
+
+        assertEquals("Address cannot exceed 100 characters", exception.getReason());
+
+        verify(profileService, times(1)).getByUserId(userId);
+
+        // Prevent database writes when validation fails.
+        verifyNoInteractions(
+                productRepository,
+                orderRepository,
+                orderLineItemRepository,
+                shoppingCartService
+        );
+    }
+    @Test
+    void checkout_whenProductDoesNotExist_shouldThrowNotFound() {
+        // Arrange
+        int userId = 1;
+        int productId = 999;
+
+        User user = mock(User.class);
+
+        CartItem cartItem = new CartItem();
+        cartItem.setUserId(userId);
+        cartItem.setProductId(productId);
+        cartItem.setQuantity(1);
+
+        Profile profile = new Profile();
+        profile.setUserId(userId);
+        profile.setAddress("789 Oak Avenue");
+        profile.setCity("Dallas");
+        profile.setState("TX");
+        profile.setZip("75051");
+
+        when(userRepository.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
+
+        when(shoppingCartRepository.findByUserId(userId)).thenReturn(List.of(cartItem));
+
+        when(profileService.getByUserId(userId)).thenReturn(profile);
+
+        when(productRepository.findByIdForUpdate(productId))
+                .thenReturn(Optional.empty());
+
+        // Act
+        ResponseStatusException exception = assertThrows(ResponseStatusException.class, () ->
+                orderService.checkout(userId));
+        // Assert
+        assertEquals(HttpStatus.NOT_FOUND, exception.getStatusCode());
+        assertEquals("Product not found", exception.getReason());
+
+        verify(productRepository, times(1))
+                .findByIdForUpdate(productId);
+
+        // Verify inventory was not updated.
+        verify(productRepository, never()).saveAll(any());
+
+        // No order should be created or cart cleared.
+        verifyNoInteractions(orderRepository, orderLineItemRepository, shoppingCartService);
     }
 }

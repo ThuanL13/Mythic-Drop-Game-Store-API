@@ -522,6 +522,149 @@ COMMIT;
 -- =====================================================
 -- SECTION 4: HANDHELD CONSOLES
 -- =====================================================
+START TRANSACTION;
+
+-- Add handheld consoles to the existing category.
+-- Use manufacturer names as product subcategories.
+-- Prevent duplicate products when rerunning the script.
+
+INSERT INTO products
+(
+    name,
+    price,
+    category_id,
+    description,
+    subcategory,
+    image_url,
+    stock,
+    featured
+)
+SELECT
+    h.name,
+    h.price,
+    c.category_id,
+    h.description,
+    h.subcategory,
+    h.image_url,
+    h.stock,
+    h.featured
+FROM
+(
+    -- NINTENDO - 10 PRODUCTS
+
+    SELECT
+        'Nintendo Game Boy' AS name,
+        89.99 AS price,
+        'Pre-owned original Nintendo handheld console with a monochrome display.' AS description,
+        'Nintendo' AS subcategory,
+        'nintendo-game-boy.jpg' AS image_url,
+        8 AS stock,
+        0 AS featured
+
+    UNION ALL SELECT
+        'Nintendo Game Boy Color',
+        99.99,
+        'Pre-owned handheld console with a color display and classic Game Boy compatibility.',
+        'Nintendo', 'nintendo-game-boy-color.jpg', 10, 1
+
+    UNION ALL SELECT
+        'Nintendo Game Boy Advance',
+        109.99,
+        'Pre-owned 32-bit handheld console supporting Game Boy Advance cartridges.',
+        'Nintendo', 'nintendo-game-boy-advance.jpg', 10, 0
+
+    UNION ALL SELECT
+        'Nintendo Game Boy Advance SP',
+        139.99,
+        'Pre-owned folding handheld console with an illuminated screen and rechargeable battery.',
+        'Nintendo', 'nintendo-game-boy-advance-sp.jpg', 8, 1
+
+    UNION ALL SELECT
+        'Nintendo DS Lite',
+        79.99,
+        'Pre-owned dual-screen handheld console with Nintendo DS and Game Boy Advance support.',
+        'Nintendo', 'nintendo-ds-lite.jpg', 12, 0
+
+    UNION ALL SELECT
+        'Nintendo DSi',
+        89.99,
+        'Pre-owned dual-screen handheld console featuring built-in cameras.',
+        'Nintendo', 'nintendo-dsi.jpg', 10, 0
+
+    UNION ALL SELECT
+        'Nintendo 3DS',
+        149.99,
+        'Pre-owned handheld console featuring glasses-free 3D gaming and Nintendo DS compatibility.',
+        'Nintendo', 'nintendo-3ds.jpg', 8, 0
+
+    UNION ALL SELECT
+        'New Nintendo 3DS XL',
+        249.99,
+        'Pre-owned enhanced Nintendo 3DS system with larger screens and improved processing power.',
+        'Nintendo', 'new-nintendo-3ds-xl.jpg', 6, 1
+
+    UNION ALL SELECT
+        'Nintendo Switch Lite',
+        199.99,
+        'New compact Nintendo Switch system designed for handheld gaming.',
+        'Nintendo', 'nintendo-switch-lite.jpg', 20, 1
+
+    UNION ALL SELECT
+        'Nintendo Switch OLED',
+        349.99,
+        'New hybrid gaming console featuring a seven-inch OLED display and TV docking support.',
+        'Nintendo', 'nintendo-switch-oled.jpg', 15, 1
+
+    -- SONY - 2 PRODUCTS
+
+    UNION ALL SELECT
+        'Sony PSP 3000',
+        119.99,
+        'Pre-owned PlayStation Portable system supporting UMD games and digital media.',
+        'Sony', 'sony-psp-3000.jpg', 10, 0
+
+    UNION ALL SELECT
+        'Sony PlayStation Vita',
+        189.99,
+        'Pre-owned PlayStation handheld console featuring dual analog sticks and touchscreen controls.',
+        'Sony', 'sony-playstation-vita.jpg', 8, 1
+
+    -- VALVE - 2 PRODUCTS
+
+    UNION ALL SELECT
+        'Valve Steam Deck LCD 256GB',
+        399.99,
+        'Handheld gaming PC featuring a seven-inch LCD display and 256GB SSD storage.',
+        'Valve', 'valve-steam-deck-lcd.jpg', 12, 0
+
+    UNION ALL SELECT
+        'Valve Steam Deck OLED 512GB',
+        549.99,
+        'Handheld gaming PC featuring a 7.4-inch OLED display and 512GB SSD storage.',
+        'Valve', 'valve-steam-deck-oled.jpg', 10, 1
+
+    -- ASUS - 1 PRODUCT
+
+    UNION ALL SELECT
+        'ASUS ROG Ally Z1 Extreme',
+        599.99,
+        'Windows handheld gaming PC featuring an AMD Ryzen Z1 Extreme processor and 120Hz display.',
+        'ASUS', 'asus-rog-ally-z1-extreme.jpg', 10, 1
+
+) AS h
+
+JOIN categories c
+    ON c.name = 'Handheld Consoles'
+
+WHERE NOT EXISTS
+(
+    SELECT 1
+    FROM products p
+    WHERE p.name = h.name
+      AND p.category_id = c.category_id
+);
+
+COMMIT;
 
 -- =====================================================
 -- SECTION 5: POKEMON TCG

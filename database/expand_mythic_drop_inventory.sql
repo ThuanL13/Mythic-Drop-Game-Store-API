@@ -1,9 +1,47 @@
- -- =====================================================
+-- =====================================================
 -- MYTHIC DROP - EXPANDED INVENTORY
 -- =====================================================
 -- Adds new inventory to the existing Mythic Drop database.
 -- Preserves existing products, customers, carts and orders.
 -- =====================================================
+
+-- ============================================================
+-- MYTHIC DROP GAME STORE
+-- Expanded Inventory Seed Script
+-- ============================================================
+--
+-- Project: Java Spring Boot E-Commerce Capstone
+--
+-- Purpose:
+-- Expands the original video game store database with
+-- additional gaming, collectible and trading card products.
+--
+-- Inventory additions:
+--   Gunpla Model Kits       : 30 products
+--   Pokemon Video Games     : 25 products
+--   Handheld Consoles       : 15 products
+--   Pokemon TCG             : 20 products
+--   Yu-Gi-Oh! TCG           : 20 products
+--   Magic: The Gathering    : 20 products
+--
+-- Original inventory        :  62 products
+-- Additional inventory      : 130 products
+-- Expected initial total    : 192 products
+-- Expected categories       :   8 categories
+--
+-- Execution instructions:
+--   1. Initialize the original database if it does not exist.
+--   2. Execute this expansion script.
+--   3. Verify the inventory using the queries in Section 8.
+--
+-- Safety:
+--   This script does not drop or truncate existing tables.
+--   Existing products are preserved.
+--   Duplicate checks allow sequential script reruns.
+--   Product prices and stock quantities are demonstration data.
+--
+-- ============================================================
+
 
 USE videogamestore;
 
@@ -830,7 +868,7 @@ FROM
 ) AS t
 
 JOIN categories c
-    ON c.category_id = 8
+    ON c.name = 'Pokémon TCG'
 
 WHERE NOT EXISTS
 (
@@ -1194,3 +1232,36 @@ WHERE NOT EXISTS
 );
 
 COMMIT;
+
+-- ============================================================
+-- SECTION 8: INVENTORY VERIFICATION
+-- ============================================================
+
+-- Display all categories and their product counts.
+SELECT
+    c.category_id,
+    c.name AS category_name,
+    COUNT(p.product_id) AS product_count
+FROM categories c
+LEFT JOIN products p
+    ON c.category_id = p.category_id
+GROUP BY c.category_id, c.name
+ORDER BY c.category_id;
+
+-- Display the total number of categories.
+SELECT COUNT(*) AS total_categories
+FROM categories;
+
+-- Display the total number of products.
+SELECT COUNT(*) AS total_products
+FROM products;
+
+-- Check for duplicate product names within each category.
+SELECT
+    category_id,
+    name,
+    COUNT(*) AS duplicate_count
+FROM products
+GROUP BY category_id, name
+HAVING COUNT(*) > 1;
+

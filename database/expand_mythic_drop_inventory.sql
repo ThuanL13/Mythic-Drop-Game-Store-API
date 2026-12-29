@@ -1021,3 +1021,176 @@ COMMIT;
 -- =====================================================
 -- SECTION 7: MAGIC: THE GATHERING
 -- =====================================================
+START TRANSACTION;
+
+-- Add sealed Magic: The Gathering products.
+-- Organize products by packaging type.
+-- Prevent duplicate products when rerunning the script.
+
+INSERT INTO products
+(
+    name,
+    price,
+    category_id,
+    description,
+    subcategory,
+    image_url,
+    stock,
+    featured
+)
+SELECT
+    m.name,
+    m.price,
+    c.category_id,
+    m.description,
+    m.subcategory,
+    m.image_url,
+    m.stock,
+    m.featured
+FROM
+(
+    -- PLAY BOOSTERS - 8 PRODUCTS
+
+    SELECT
+        'MTG Murders at Karlov Manor Play Booster' AS name,
+        4.99 AS price,
+        'Sealed Play Booster featuring mysteries, detectives and investigations on Ravnica.' AS description,
+        'Play Booster' AS subcategory,
+        'mtg-karlov-manor-play-booster.jpg' AS image_url,
+        80 AS stock,
+        0 AS featured
+
+    UNION ALL SELECT
+        'MTG Outlaws of Thunder Junction Play Booster',
+        4.99,
+        'Sealed Play Booster featuring outlaws, frontier adventures and Western-inspired fantasy.',
+        'Play Booster', 'mtg-thunder-junction-play-booster.jpg', 80, 0
+
+    UNION ALL SELECT
+        'MTG Modern Horizons 3 Play Booster',
+        9.99,
+        'Sealed Play Booster featuring powerful cards designed for the Modern format.',
+        'Play Booster', 'mtg-modern-horizons-3-play-booster.jpg', 60, 1
+
+    UNION ALL SELECT
+        'MTG Bloomburrow Play Booster',
+        5.49,
+        'Sealed Play Booster featuring woodland creatures and animal-themed fantasy adventures.',
+        'Play Booster', 'mtg-bloomburrow-play-booster.jpg', 90, 1
+
+    UNION ALL SELECT
+        'MTG Duskmourn: House of Horror Play Booster',
+        5.49,
+        'Sealed Play Booster featuring supernatural creatures and horror-inspired cards.',
+        'Play Booster', 'mtg-duskmourn-play-booster.jpg', 80, 0
+
+    UNION ALL SELECT
+        'MTG Foundations Play Booster',
+        5.49,
+        'Sealed Play Booster featuring classic Magic cards and new cards for players of all experience levels.',
+        'Play Booster', 'mtg-foundations-play-booster.jpg', 100, 1
+
+    UNION ALL SELECT
+        'MTG Aetherdrift Play Booster',
+        4.99,
+        'Sealed Play Booster featuring vehicles, racing teams and a multiversal racing competition.',
+        'Play Booster', 'mtg-aetherdrift-play-booster.jpg', 80, 0
+
+    UNION ALL SELECT
+        'MTG Final Fantasy Play Booster',
+        7.99,
+        'Sealed Universes Beyond Play Booster featuring characters, creatures and locations from Final Fantasy.',
+        'Play Booster', 'mtg-final-fantasy-play-booster.jpg', 100, 1
+
+    -- COLLECTOR BOOSTERS - 4 PRODUCTS
+
+    UNION ALL SELECT
+        'MTG Modern Horizons 3 Collector Booster',
+        39.99,
+        'Sealed premium booster featuring foil cards and special card treatments from Modern Horizons 3.',
+        'Collector Booster', 'mtg-modern-horizons-3-collector-booster.jpg', 30, 1
+
+    UNION ALL SELECT
+        'MTG Bloomburrow Collector Booster',
+        24.99,
+        'Sealed premium booster featuring foil cards and alternate artwork from Bloomburrow.',
+        'Collector Booster', 'mtg-bloomburrow-collector-booster.jpg', 40, 1
+
+    UNION ALL SELECT
+        'MTG Duskmourn: House of Horror Collector Booster',
+        24.99,
+        'Sealed premium booster featuring foil cards and special horror-themed card treatments.',
+        'Collector Booster', 'mtg-duskmourn-collector-booster.jpg', 40, 0
+
+    UNION ALL SELECT
+        'MTG Final Fantasy Collector Booster',
+        49.99,
+        'Sealed premium Universes Beyond booster featuring foil cards and collectible Final Fantasy artwork.',
+        'Collector Booster', 'mtg-final-fantasy-collector-booster.jpg', 25, 1
+
+    -- BOOSTER BOXES - 4 PRODUCTS
+
+    UNION ALL SELECT
+        'MTG Bloomburrow Play Booster Box',
+        139.99,
+        'Factory-sealed booster display containing 36 Bloomburrow Play Boosters.',
+        'Booster Box', 'mtg-bloomburrow-play-booster-box.jpg', 15, 1
+
+    UNION ALL SELECT
+        'MTG Duskmourn: House of Horror Play Booster Box',
+        139.99,
+        'Factory-sealed booster display containing 36 Duskmourn Play Boosters.',
+        'Booster Box', 'mtg-duskmourn-play-booster-box.jpg', 15, 0
+
+    UNION ALL SELECT
+        'MTG Foundations Play Booster Box',
+        149.99,
+        'Factory-sealed booster display containing 36 Foundations Play Boosters.',
+        'Booster Box', 'mtg-foundations-play-booster-box.jpg', 20, 1
+
+    UNION ALL SELECT
+        'MTG Final Fantasy Play Booster Box',
+        189.99,
+        'Factory-sealed booster display containing 30 Final Fantasy Play Boosters.',
+        'Booster Box', 'mtg-final-fantasy-play-booster-box.jpg', 20, 1
+
+    -- COMMANDER DECKS - 4 PRODUCTS
+
+    UNION ALL SELECT
+        'MTG Bloomburrow Family Matters Commander Deck',
+        49.99,
+        'Sealed 100-card Commander deck featuring creature tokens and offspring strategies.',
+        'Commander Deck', 'mtg-bloomburrow-family-matters-deck.jpg', 20, 0
+
+    UNION ALL SELECT
+        'MTG Bloomburrow Peace Offering Commander Deck',
+        49.99,
+        'Sealed 100-card Commander deck featuring political gameplay and shared resources.',
+        'Commander Deck', 'mtg-bloomburrow-peace-offering-deck.jpg', 20, 0
+
+    UNION ALL SELECT
+        'MTG Final Fantasy Counter Blitz Commander Deck',
+        69.99,
+        'Sealed 100-card Commander deck inspired by Final Fantasy X and counter-based strategies.',
+        'Commander Deck', 'mtg-final-fantasy-counter-blitz-deck.jpg', 25, 1
+
+    UNION ALL SELECT
+        'MTG Final Fantasy Revival Trance Commander Deck',
+        69.99,
+        'Sealed 100-card Commander deck inspired by Final Fantasy VI and graveyard strategies.',
+        'Commander Deck', 'mtg-final-fantasy-revival-trance-deck.jpg', 25, 1
+
+) AS m
+
+JOIN categories c
+    ON c.name = 'Magic: The Gathering'
+
+WHERE NOT EXISTS
+(
+    SELECT 1
+    FROM products p
+    WHERE p.name = m.name
+      AND p.category_id = c.category_id
+);
+
+COMMIT;

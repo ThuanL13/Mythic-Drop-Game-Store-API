@@ -527,7 +527,6 @@ START TRANSACTION;
 -- Add handheld consoles to the existing category.
 -- Use manufacturer names as product subcategories.
 -- Prevent duplicate products when rerunning the script.
-
 INSERT INTO products
 (
     name,
@@ -669,7 +668,179 @@ COMMIT;
 -- =====================================================
 -- SECTION 5: POKEMON TCG
 -- =====================================================
+START TRANSACTION;
 
+-- Add sealed Pokemon TCG products.
+-- Organize products by packaging type.
+-- Prevent duplicate products when rerunning the script.
+
+INSERT INTO products
+(
+    name,
+    price,
+    category_id,
+    description,
+    subcategory,
+    image_url,
+    stock,
+    featured
+)
+SELECT
+    t.name,
+    t.price,
+    c.category_id,
+    t.description,
+    t.subcategory,
+    t.image_url,
+    t.stock,
+    t.featured
+FROM
+(
+    -- BOOSTER PACKS - 12 PRODUCTS
+
+    SELECT
+        'Pokemon TCG Scarlet & Violet Booster Pack' AS name,
+        4.49 AS price,
+        'Sealed booster pack from the Scarlet & Violet base expansion featuring Pokemon ex cards.' AS description,
+        'Booster Pack' AS subcategory,
+        'pokemon-tcg-scarlet-violet-pack.jpg' AS image_url,
+        100 AS stock,
+        0 AS featured
+
+    UNION ALL SELECT
+        'Pokemon TCG Paldea Evolved Booster Pack',
+        4.99,
+        'Sealed booster pack featuring Pokemon from the Paldea region and illustration rare cards.',
+        'Booster Pack', 'pokemon-tcg-paldea-evolved-pack.jpg', 80, 0
+
+    UNION ALL SELECT
+        'Pokemon TCG Obsidian Flames Booster Pack',
+        4.49,
+        'Sealed booster pack from the expansion featuring type-shifted Tera Pokemon ex.',
+        'Booster Pack', 'pokemon-tcg-obsidian-flames-pack.jpg', 80, 0
+
+    UNION ALL SELECT
+        'Pokemon TCG 151 Booster Pack',
+        12.99,
+        'Individual sealed booster pack celebrating the original 151 Kanto Pokemon.',
+        'Booster Pack', 'pokemon-tcg-151-pack.jpg', 50, 1
+
+    UNION ALL SELECT
+        'Pokemon TCG Paradox Rift Booster Pack',
+        4.49,
+        'Sealed booster pack featuring Ancient and Future Pokemon from the Paradox Rift expansion.',
+        'Booster Pack', 'pokemon-tcg-paradox-rift-pack.jpg', 80, 0
+
+    UNION ALL SELECT
+        'Pokemon TCG Paldean Fates Booster Pack',
+        7.99,
+        'Individual sealed booster pack from the expansion featuring Shiny Pokemon.',
+        'Booster Pack', 'pokemon-tcg-paldean-fates-pack.jpg', 60, 1
+
+    UNION ALL SELECT
+        'Pokemon TCG Temporal Forces Booster Pack',
+        4.49,
+        'Sealed booster pack featuring Ancient and Future Pokemon and ACE SPEC cards.',
+        'Booster Pack', 'pokemon-tcg-temporal-forces-pack.jpg', 80, 0
+
+    UNION ALL SELECT
+        'Pokemon TCG Twilight Masquerade Booster Pack',
+        5.99,
+        'Sealed booster pack featuring Pokemon from Kitakami and the Twilight Masquerade expansion.',
+        'Booster Pack', 'pokemon-tcg-twilight-masquerade-pack.jpg', 70, 1
+
+    UNION ALL SELECT
+        'Pokemon TCG Shrouded Fable Booster Pack',
+        4.99,
+        'Individual sealed booster pack featuring Pecharunt and the Loyal Three.',
+        'Booster Pack', 'pokemon-tcg-shrouded-fable-pack.jpg', 60, 0
+
+    UNION ALL SELECT
+        'Pokemon TCG Stellar Crown Booster Pack',
+        4.49,
+        'Sealed booster pack from the expansion featuring Stellar Tera Pokemon ex.',
+        'Booster Pack', 'pokemon-tcg-stellar-crown-pack.jpg', 90, 0
+
+    UNION ALL SELECT
+        'Pokemon TCG Surging Sparks Booster Pack',
+        6.99,
+        'Sealed booster pack from the expansion featuring Stellar Tera Pikachu ex.',
+        'Booster Pack', 'pokemon-tcg-surging-sparks-pack.jpg', 80, 1
+
+    UNION ALL SELECT
+        'Pokemon TCG Prismatic Evolutions Booster Pack',
+        9.99,
+        'Individual sealed booster pack from the expansion celebrating Eevee and its Evolutions.',
+        'Booster Pack', 'pokemon-tcg-prismatic-evolutions-pack.jpg', 60, 1
+
+    -- BOOSTER BOXES - 3 PRODUCTS
+
+    UNION ALL SELECT
+        'Pokemon TCG Paldea Evolved Booster Box',
+        149.99,
+        'Factory-sealed booster display containing 36 Paldea Evolved booster packs.',
+        'Booster Box', 'pokemon-tcg-paldea-evolved-box.jpg', 12, 0
+
+    UNION ALL SELECT
+        'Pokemon TCG Twilight Masquerade Booster Box',
+        159.99,
+        'Factory-sealed booster display containing 36 Twilight Masquerade booster packs.',
+        'Booster Box', 'pokemon-tcg-twilight-masquerade-box.jpg', 12, 1
+
+    UNION ALL SELECT
+        'Pokemon TCG Surging Sparks Booster Box',
+        179.99,
+        'Factory-sealed booster display containing 36 Surging Sparks booster packs.',
+        'Booster Box', 'pokemon-tcg-surging-sparks-box.jpg', 15, 1
+
+    -- BOOSTER BUNDLES - 2 PRODUCTS
+
+    UNION ALL SELECT
+        'Pokemon TCG 151 Booster Bundle',
+        49.99,
+        'Factory-sealed bundle containing six Pokemon 151 booster packs.',
+        'Booster Bundle', 'pokemon-tcg-151-bundle.jpg', 25, 1
+
+    UNION ALL SELECT
+        'Pokemon TCG Prismatic Evolutions Booster Bundle',
+        39.99,
+        'Factory-sealed bundle containing six Prismatic Evolutions booster packs.',
+        'Booster Bundle', 'pokemon-tcg-prismatic-evolutions-bundle.jpg', 30, 1
+
+    -- ELITE TRAINER BOXES - 3 PRODUCTS
+
+    UNION ALL SELECT
+        'Pokemon TCG Paldean Fates Elite Trainer Box',
+        59.99,
+        'Sealed Elite Trainer Box containing nine booster packs, a promo card and gameplay accessories.',
+        'Elite Trainer Box', 'pokemon-tcg-paldean-fates-etb.jpg', 20, 0
+
+    UNION ALL SELECT
+        'Pokemon TCG Surging Sparks Elite Trainer Box',
+        54.99,
+        'Sealed Elite Trainer Box containing nine booster packs, a promo card, sleeves and gameplay accessories.',
+        'Elite Trainer Box', 'pokemon-tcg-surging-sparks-etb.jpg', 25, 1
+
+    UNION ALL SELECT
+        'Pokemon TCG Prismatic Evolutions Elite Trainer Box',
+        79.99,
+        'Sealed Elite Trainer Box containing nine booster packs, an Eevee promo card and gameplay accessories.',
+        'Elite Trainer Box', 'pokemon-tcg-prismatic-evolutions-etb.jpg', 20, 1
+
+) AS t
+
+JOIN categories c
+    ON c.category_id = 8
+
+WHERE NOT EXISTS
+(
+    SELECT 1
+    FROM products p
+    WHERE p.name = t.name
+      AND p.category_id = c.category_id
+);
+
+COMMIT;
 -- =====================================================
 -- SECTION 6: YU-GI-OH! TCG
 -- =====================================================

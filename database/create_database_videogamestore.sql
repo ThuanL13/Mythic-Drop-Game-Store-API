@@ -1,3 +1,29 @@
+-- ============================================================
+-- MYTHIC DROP GAME STORE
+-- Base Database Initialization Script
+-- ============================================================
+--
+-- Purpose:
+-- Creates the original e-commerce database, tables,
+-- relationships, demonstration accounts and base inventory.
+--
+-- WARNING:
+-- This script drops and recreates the videogamestore database.
+-- Running it against an existing database deletes its data,
+-- including customers, profiles, shopping carts and orders.
+--
+-- Fresh installation instructions:
+--   1. Execute this base database initialization script.
+--   2. Execute expand_mythic_drop_inventory.sql.
+--   3. Verify eight categories and 192 total products.
+--   4. Configure and start the Spring Boot application.
+--
+-- Existing installation instructions:
+--   Execute only expand_mythic_drop_inventory.sql
+--   to add the expanded inventory without resetting the database.
+--
+-- ============================================================
+
 USE sys;
 
 # ---------------------------------------------------------------------- #

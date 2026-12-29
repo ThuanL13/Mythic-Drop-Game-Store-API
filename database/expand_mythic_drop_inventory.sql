@@ -73,6 +73,242 @@ COMMIT;
 -- =====================================================
 -- SECTION 2: GUNPLA MODEL KITS
 -- =====================================================
+START TRANSACTION;
+-- Insert Gunpla products using the actual category ID.
+-- Skip products that already exist in this category.
+
+INSERT INTO products
+(
+    name,
+    price,
+    category_id,
+    description,
+    subcategory,
+    image_url,
+    stock,
+    featured
+)
+SELECT
+    g.name,
+    g.price,
+    c.category_id,
+    g.description,
+    g.subcategory,
+    g.image_url,
+    g.stock,
+    g.featured
+FROM
+(
+    -- ENTRY GRADE (EG) - 3 PRODUCTS
+
+    SELECT
+        'EG RX-78-2 Gundam 1/144' AS name,
+        9.99 AS price,
+        'Bandai Spirits Entry Grade RX-78-2 Gundam. Beginner-friendly 1/144 scale model kit.' AS description,
+        'EG' AS subcategory,
+        'gunpla-eg-rx-78-2.jpg' AS image_url,
+        40 AS stock,
+        1 AS featured
+
+    UNION ALL SELECT
+        'EG Strike Gundam 1/144',
+        10.99,
+        'Bandai Spirits Entry Grade Strike Gundam from Gundam SEED.',
+        'EG', 'gunpla-eg-strike.jpg', 35, 0
+
+    UNION ALL SELECT
+        'EG Nu Gundam 1/144',
+        12.99,
+        'Bandai Spirits Entry Grade Nu Gundam from Chars Counterattack.',
+        'EG', 'gunpla-eg-nu.jpg', 30, 0
+
+    -- HIGH GRADE (HG) - 9 PRODUCTS
+
+    UNION ALL SELECT
+        'HG RX-78-2 Gundam Revive 1/144',
+        16.99,
+        'High Grade Universal Century RX-78-2 Gundam with updated articulation.',
+        'HG', 'gunpla-hg-rx-78-2-revive.jpg', 30, 0
+
+    UNION ALL SELECT
+        'HG Gundam Aerial 1/144',
+        19.99,
+        'Bandai Spirits High Grade Gundam Aerial from The Witch from Mercury.',
+        'HG', 'gunpla-hg-aerial.jpg', 35, 1
+
+    UNION ALL SELECT
+        'HG Gundam Aerial Rebuild 1/144',
+        22.99,
+        'High Grade upgraded Gundam Aerial Rebuild from The Witch from Mercury.',
+        'HG', 'gunpla-hg-aerial-rebuild.jpg', 25, 0
+
+    UNION ALL SELECT
+        'HG Gundam Calibarn 1/144',
+        24.99,
+        'High Grade Gundam Calibarn with distinctive weapon and armor design.',
+        'HG', 'gunpla-hg-calibarn.jpg', 25, 1
+
+    UNION ALL SELECT
+        'HG Gundam Barbatos 1/144',
+        17.99,
+        'High Grade Gundam Barbatos from Iron-Blooded Orphans.',
+        'HG', 'gunpla-hg-barbatos.jpg', 30, 0
+
+    UNION ALL SELECT
+        'HG Gundam Barbatos Lupus Rex 1/144',
+        21.99,
+        'High Grade Barbatos Lupus Rex with distinctive claws and tail weapon.',
+        'HG', 'gunpla-hg-barbatos-lupus-rex.jpg', 20, 0
+
+    UNION ALL SELECT
+        'HG Gundam Lfrith 1/144',
+        19.99,
+        'High Grade Gundam Lfrith from The Witch from Mercury Prologue.',
+        'HG', 'gunpla-hg-lfrith.jpg', 25, 0
+
+    UNION ALL SELECT
+        'HG Unicorn Gundam Destroy Mode 1/144',
+        26.99,
+        'High Grade Unicorn Gundam featuring its Destroy Mode armor.',
+        'HG', 'gunpla-hg-unicorn-destroy.jpg', 20, 0
+
+    UNION ALL SELECT
+        'HG Sinanju 1/144',
+        29.99,
+        'High Grade Sinanju from Mobile Suit Gundam Unicorn.',
+        'HG', 'gunpla-hg-sinanju.jpg', 15, 0
+
+    -- REAL GRADE (RG) - 6 PRODUCTS
+
+    UNION ALL SELECT
+        'RG RX-78-2 Gundam 2.0 1/144',
+        39.99,
+        'Real Grade RX-78-2 Gundam 2.0 with updated construction and articulation.',
+        'RG', 'gunpla-rg-rx-78-2-20.jpg', 25, 1
+
+    UNION ALL SELECT
+        'RG Nu Gundam 1/144',
+        54.99,
+        'Real Grade Nu Gundam featuring detailed armor and fin funnels.',
+        'RG', 'gunpla-rg-nu.jpg', 20, 1
+
+    UNION ALL SELECT
+        'RG Hi-Nu Gundam 1/144',
+        64.99,
+        'Real Grade Hi-Nu Gundam with detailed armor and fin funnel equipment.',
+        'RG', 'gunpla-rg-hi-nu.jpg', 15, 1
+
+    UNION ALL SELECT
+        'RG Sazabi 1/144',
+        59.99,
+        'Real Grade Sazabi from Chars Counterattack with detailed red armor.',
+        'RG', 'gunpla-rg-sazabi.jpg', 15, 0
+
+    UNION ALL SELECT
+        'RG Unicorn Gundam 1/144',
+        49.99,
+        'Real Grade Unicorn Gundam with transformation features.',
+        'RG', 'gunpla-rg-unicorn.jpg', 20, 0
+
+    UNION ALL SELECT
+        'RG Wing Gundam Zero EW 1/144',
+        34.99,
+        'Real Grade Wing Gundam Zero from Gundam Wing Endless Waltz.',
+        'RG', 'gunpla-rg-wing-zero-ew.jpg', 20, 0
+
+    -- MASTER GRADE (MG) - 6 PRODUCTS
+
+    UNION ALL SELECT
+        'MG RX-78-2 Gundam 3.0 1/100',
+        59.99,
+        'Master Grade RX-78-2 Gundam 3.0 with detailed armor and internal structure.',
+        'MG', 'gunpla-mg-rx-78-2-30.jpg', 15, 0
+
+    UNION ALL SELECT
+        'MG Gundam Barbatos 1/100',
+        64.99,
+        'Master Grade Gundam Barbatos with a detailed Gundam Frame.',
+        'MG', 'gunpla-mg-barbatos.jpg', 20, 1
+
+    UNION ALL SELECT
+        'MG Freedom Gundam 2.0 1/100',
+        54.99,
+        'Master Grade Freedom Gundam from Gundam SEED with articulated wings.',
+        'MG', 'gunpla-mg-freedom-20.jpg', 15, 0
+
+    UNION ALL SELECT
+        'MG Wing Gundam Zero EW Ver.Ka 1/100',
+        74.99,
+        'Master Grade Wing Gundam Zero Endless Waltz Ver.Ka.',
+        'MG', 'gunpla-mg-wing-zero-ver-ka.jpg', 12, 0
+
+    UNION ALL SELECT
+        'MG Nu Gundam Ver.Ka 1/100',
+        79.99,
+        'Master Grade Nu Gundam Ver.Ka with detailed armor and fin funnels.',
+        'MG', 'gunpla-mg-nu-ver-ka.jpg', 12, 0
+
+    UNION ALL SELECT
+        'MG Sazabi Ver.Ka 1/100',
+        89.99,
+        'Master Grade Sazabi Ver.Ka featuring detailed mechanical construction.',
+        'MG', 'gunpla-mg-sazabi-ver-ka.jpg', 10, 1
+
+    -- PERFECT GRADE (PG) - 3 PRODUCTS
+
+    UNION ALL SELECT
+        'PG Unleashed RX-78-2 Gundam 1/60',
+        299.99,
+        'Premium Perfect Grade Unleashed RX-78-2 Gundam with layered construction.',
+        'PG', 'gunpla-pg-unleashed-rx-78-2.jpg', 5, 1
+
+    UNION ALL SELECT
+        'PG Unicorn Gundam 1/60',
+        249.99,
+        'Perfect Grade Unicorn Gundam with large-scale transforming armor.',
+        'PG', 'gunpla-pg-unicorn.jpg', 5, 0
+
+    UNION ALL SELECT
+        'PG Strike Gundam 1/60',
+        199.99,
+        'Perfect Grade Strike Gundam with detailed mechanical construction.',
+        'PG', 'gunpla-pg-strike.jpg', 6, 0
+
+    -- SUPER DEFORMED (SD) - 3 PRODUCTS
+
+    UNION ALL SELECT
+        'SD RX-78-2 Gundam EX Standard',
+        8.99,
+        'Super Deformed RX-78-2 Gundam with compact stylized proportions.',
+        'SD', 'gunpla-sd-rx-78-2.jpg', 40, 0
+
+    UNION ALL SELECT
+        'SD Gundam Aerial EX Standard',
+        9.99,
+        'Super Deformed Gundam Aerial from The Witch from Mercury.',
+        'SD', 'gunpla-sd-aerial.jpg', 35, 0
+
+    UNION ALL SELECT
+        'SD Gundam Barbatos EX Standard',
+        8.99,
+        'Super Deformed Gundam Barbatos from Iron-Blooded Orphans.',
+        'SD', 'gunpla-sd-barbatos.jpg', 35, 0
+
+) AS g
+
+JOIN categories c
+    ON c.name = 'Gunpla Model Kits'
+
+WHERE NOT EXISTS
+(
+    SELECT 1
+    FROM products p
+    WHERE p.name = g.name
+      AND p.category_id = c.category_id
+);
+
+COMMIT;
+
 
 -- =====================================================
 -- SECTION 3: POKEMON VIDEO GAMES

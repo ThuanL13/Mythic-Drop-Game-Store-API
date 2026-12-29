@@ -313,6 +313,211 @@ COMMIT;
 -- =====================================================
 -- SECTION 3: POKEMON VIDEO GAMES
 -- =====================================================
+START TRANSACTION;
+
+-- Add Pokemon video games to the existing Console Games category.
+-- Use platform names as subcategories.
+-- Preserve existing products when the script is executed again.
+
+INSERT INTO products
+(
+    name,
+    price,
+    category_id,
+    description,
+    subcategory,
+    image_url,
+    stock,
+    featured
+)
+SELECT
+    g.name,
+    g.price,
+    c.category_id,
+    g.description,
+    g.subcategory,
+    g.image_url,
+    g.stock,
+    g.featured
+FROM
+(
+    -- GAME BOY / GAME BOY COLOR - 4 PRODUCTS
+
+    SELECT
+        'Pokémon Red Version' AS name,
+        79.99 AS price,
+        'Pre-owned Game Boy cartridge. Explore the Kanto region and become a Pokemon Champion.' AS description,
+        'Game Boy' AS subcategory,
+        'pokemon-red.jpg' AS image_url,
+        8 AS stock,
+        1 AS featured
+
+    UNION ALL SELECT
+        'Pokémon Blue Version',
+        74.99,
+        'Pre-owned Game Boy cartridge featuring the original Kanto adventure.',
+        'Game Boy', 'pokemon-blue.jpg', 8, 0
+
+    UNION ALL SELECT
+        'Pokémon Yellow Version',
+        89.99,
+        'Pre-owned Game Boy cartridge featuring Pikachu as your starting partner.',
+        'Game Boy', 'pokemon-yellow.jpg', 6, 0
+
+    UNION ALL SELECT
+        'Pokémon Crystal Version',
+        149.99,
+        'Pre-owned Game Boy Color cartridge featuring the Johto region and Suicune.',
+        'Game Boy Color', 'pokemon-crystal.jpg', 5, 1
+
+    -- GAME BOY ADVANCE - 4 PRODUCTS
+
+    UNION ALL SELECT
+        'Pokémon Ruby Version',
+        89.99,
+        'Pre-owned Game Boy Advance cartridge featuring the Hoenn region and Groudon.',
+        'Game Boy Advance', 'pokemon-ruby.jpg', 8, 0
+
+    UNION ALL SELECT
+        'Pokémon Sapphire Version',
+        89.99,
+        'Pre-owned Game Boy Advance cartridge featuring the Hoenn region and Kyogre.',
+        'Game Boy Advance', 'pokemon-sapphire.jpg', 8, 0
+
+    UNION ALL SELECT
+        'Pokémon Emerald Version',
+        199.99,
+        'Pre-owned Game Boy Advance cartridge featuring Rayquaza and the Battle Frontier.',
+        'Game Boy Advance', 'pokemon-emerald.jpg', 5, 1
+
+    UNION ALL SELECT
+        'Pokémon FireRed Version',
+        129.99,
+        'Pre-owned Game Boy Advance remake of the original Pokemon Red adventure.',
+        'Game Boy Advance', 'pokemon-firered.jpg', 7, 1
+
+    -- NINTENDO DS - 6 PRODUCTS
+
+    UNION ALL SELECT
+        'Pokémon Platinum Version',
+        139.99,
+        'Pre-owned Nintendo DS game featuring the Sinnoh region and Distortion World.',
+        'Nintendo DS', 'pokemon-platinum.jpg', 6, 1
+
+    UNION ALL SELECT
+        'Pokémon HeartGold Version',
+        159.99,
+        'Pre-owned Nintendo DS remake featuring Johto, Kanto and Ho-Oh.',
+        'Nintendo DS', 'pokemon-heartgold.jpg', 5, 1
+
+    UNION ALL SELECT
+        'Pokémon SoulSilver Version',
+        159.99,
+        'Pre-owned Nintendo DS remake featuring Johto, Kanto and Lugia.',
+        'Nintendo DS', 'pokemon-soulsilver.jpg', 5, 1
+
+    UNION ALL SELECT
+        'Pokémon Black Version',
+        89.99,
+        'Pre-owned Nintendo DS game featuring the Unova region and Reshiram.',
+        'Nintendo DS', 'pokemon-black.jpg', 8, 0
+
+    UNION ALL SELECT
+        'Pokémon White Version',
+        89.99,
+        'Pre-owned Nintendo DS game featuring the Unova region and Zekrom.',
+        'Nintendo DS', 'pokemon-white.jpg', 8, 0
+
+    UNION ALL SELECT
+        'Pokémon Black 2 Version',
+        149.99,
+        'Pre-owned Nintendo DS sequel featuring an expanded Unova adventure.',
+        'Nintendo DS', 'pokemon-black-2.jpg', 5, 1
+
+    -- NINTENDO 3DS - 5 PRODUCTS
+
+    UNION ALL SELECT
+        'Pokémon X',
+        39.99,
+        'Pre-owned Nintendo 3DS game featuring the Kalos region and Mega Evolution.',
+        'Nintendo 3DS', 'pokemon-x.jpg', 15, 0
+
+    UNION ALL SELECT
+        'Pokémon Y',
+        39.99,
+        'Pre-owned Nintendo 3DS game featuring Kalos and the legendary Pokemon Yveltal.',
+        'Nintendo 3DS', 'pokemon-y.jpg', 15, 0
+
+    UNION ALL SELECT
+        'Pokémon Omega Ruby',
+        49.99,
+        'Pre-owned Nintendo 3DS remake of Pokemon Ruby with Mega Evolution.',
+        'Nintendo 3DS', 'pokemon-omega-ruby.jpg', 12, 0
+
+    UNION ALL SELECT
+        'Pokémon Alpha Sapphire',
+        49.99,
+        'Pre-owned Nintendo 3DS remake of Pokemon Sapphire with updated gameplay.',
+        'Nintendo 3DS', 'pokemon-alpha-sapphire.jpg', 12, 0
+
+    UNION ALL SELECT
+        'Pokémon Ultra Sun',
+        49.99,
+        'Pre-owned Nintendo 3DS game featuring an expanded Alola adventure.',
+        'Nintendo 3DS', 'pokemon-ultra-sun.jpg', 10, 0
+
+    -- NINTENDO SWITCH - 6 PRODUCTS
+
+    UNION ALL SELECT
+        'Pokémon Sword',
+        59.99,
+        'New physical Nintendo Switch game featuring the Galar region and Zacian.',
+        'Nintendo Switch', 'pokemon-sword.jpg', 25, 0
+
+    UNION ALL SELECT
+        'Pokémon Shield',
+        59.99,
+        'New physical Nintendo Switch game featuring the Galar region and Zamazenta.',
+        'Nintendo Switch', 'pokemon-shield.jpg', 25, 0
+
+    UNION ALL SELECT
+        'Pokémon Scarlet',
+        59.99,
+        'New physical Nintendo Switch game featuring an open-world Paldea adventure.',
+        'Nintendo Switch', 'pokemon-scarlet.jpg', 30, 1
+
+    UNION ALL SELECT
+        'Pokémon Violet',
+        59.99,
+        'New physical Nintendo Switch game featuring Paldea and the legendary Miraidon.',
+        'Nintendo Switch', 'pokemon-violet.jpg', 30, 1
+
+    UNION ALL SELECT
+        'Pokémon Legends: Arceus',
+        59.99,
+        'New physical Nintendo Switch game featuring the ancient Hisui region.',
+        'Nintendo Switch', 'pokemon-legends-arceus.jpg', 25, 1
+
+    UNION ALL SELECT
+        'Pokémon Legends: Z-A',
+        59.99,
+        'New physical Nintendo Switch game featuring Lumiose City and Mega Evolution.',
+        'Nintendo Switch', 'pokemon-legends-za.jpg', 35, 1
+
+) AS g
+
+JOIN categories c
+    ON c.name = 'Console Games'
+
+WHERE NOT EXISTS
+(
+    SELECT 1
+    FROM products p
+    WHERE p.name = g.name
+      AND p.category_id = c.category_id
+);
+
+COMMIT;
 
 -- =====================================================
 -- SECTION 4: HANDHELD CONSOLES

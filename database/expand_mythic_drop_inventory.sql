@@ -844,6 +844,179 @@ COMMIT;
 -- =====================================================
 -- SECTION 6: YU-GI-OH! TCG
 -- =====================================================
+START TRANSACTION;
+
+-- Add sealed Yu-Gi-Oh! TCG products.
+-- Organize products by packaging type.
+-- Prevent duplicate products when rerunning the script.
+
+INSERT INTO products
+(
+    name,
+    price,
+    category_id,
+    description,
+    subcategory,
+    image_url,
+    stock,
+    featured
+)
+SELECT
+    y.name,
+    y.price,
+    c.category_id,
+    y.description,
+    y.subcategory,
+    y.image_url,
+    y.stock,
+    y.featured
+FROM
+(
+    -- BOOSTER PACKS - 12 PRODUCTS
+
+    SELECT
+        'Yu-Gi-Oh! Legend of Blue Eyes White Dragon Booster Pack' AS name,
+        5.99 AS price,
+        'Sealed anniversary reprint booster pack featuring classic cards from the original Yu-Gi-Oh! expansion.' AS description,
+        'Booster Pack' AS subcategory,
+        'yugioh-legend-blue-eyes-pack.jpg' AS image_url,
+        80 AS stock,
+        1 AS featured
+
+    UNION ALL SELECT
+        'Yu-Gi-Oh! Metal Raiders Booster Pack',
+        4.99,
+        'Sealed anniversary reprint booster pack featuring classic monsters, traps and fusion cards.',
+        'Booster Pack', 'yugioh-metal-raiders-pack.jpg', 70, 0
+
+    UNION ALL SELECT
+        'Yu-Gi-Oh! Spell Ruler Booster Pack',
+        4.49,
+        'Sealed anniversary reprint booster pack featuring classic spell cards and Toon monsters.',
+        'Booster Pack', 'yugioh-spell-ruler-pack.jpg', 70, 0
+
+    UNION ALL SELECT
+        'Yu-Gi-Oh! Pharaoh''s Servant Booster Pack',
+        4.49,
+        'Sealed anniversary reprint booster pack featuring classic monsters and powerful trap cards.',
+        'Booster Pack', 'yugioh-pharaohs-servant-pack.jpg', 60, 0
+
+    UNION ALL SELECT
+        'Yu-Gi-Oh! Invasion of Chaos Booster Pack',
+        5.99,
+        'Sealed anniversary reprint booster pack featuring iconic Chaos monsters.',
+        'Booster Pack', 'yugioh-invasion-of-chaos-pack.jpg', 60, 1
+
+    UNION ALL SELECT
+        'Yu-Gi-Oh! Age of Overlord Booster Pack',
+        5.49,
+        'Sealed booster pack featuring new strategies and support for existing archetypes.',
+        'Booster Pack', 'yugioh-age-of-overlord-pack.jpg', 80, 1
+
+    UNION ALL SELECT
+        'Yu-Gi-Oh! Phantom Nightmare Booster Pack',
+        4.49,
+        'Sealed booster pack introducing new archetypes and support for established strategies.',
+        'Booster Pack', 'yugioh-phantom-nightmare-pack.jpg', 80, 0
+
+    UNION ALL SELECT
+        'Yu-Gi-Oh! Legacy of Destruction Booster Pack',
+        4.49,
+        'Sealed booster pack featuring new cards inspired by classic monsters and modern strategies.',
+        'Booster Pack', 'yugioh-legacy-of-destruction-pack.jpg', 80, 0
+
+    UNION ALL SELECT
+        'Yu-Gi-Oh! The Infinite Forbidden Booster Pack',
+        4.99,
+        'Sealed booster pack featuring Exodia-themed support and new competitive strategies.',
+        'Booster Pack', 'yugioh-infinite-forbidden-pack.jpg', 90, 1
+
+    UNION ALL SELECT
+        'Yu-Gi-Oh! Rage of the Abyss Booster Pack',
+        4.99,
+        'Sealed booster pack featuring WATER monster support and additional archetype cards.',
+        'Booster Pack', 'yugioh-rage-of-the-abyss-pack.jpg', 90, 0
+
+    UNION ALL SELECT
+        'Yu-Gi-Oh! 25th Anniversary Rarity Collection Booster Pack',
+        7.99,
+        'Sealed specialty booster pack featuring popular cards in multiple foil rarities.',
+        'Booster Pack', 'yugioh-rarity-collection-pack.jpg', 70, 1
+
+    UNION ALL SELECT
+        'Yu-Gi-Oh! Quarter Century Bonanza Booster Pack',
+        6.99,
+        'Sealed specialty booster pack featuring collectible foil cards and nostalgic reprints.',
+        'Booster Pack', 'yugioh-quarter-century-bonanza-pack.jpg', 80, 1
+
+    -- BOOSTER BOXES - 4 PRODUCTS
+
+    UNION ALL SELECT
+        'Yu-Gi-Oh! Age of Overlord Booster Box',
+        99.99,
+        'Factory-sealed booster display containing 24 Age of Overlord booster packs.',
+        'Booster Box', 'yugioh-age-of-overlord-box.jpg', 15, 1
+
+    UNION ALL SELECT
+        'Yu-Gi-Oh! Legacy of Destruction Booster Box',
+        79.99,
+        'Factory-sealed booster display containing 24 Legacy of Destruction booster packs.',
+        'Booster Box', 'yugioh-legacy-of-destruction-box.jpg', 15, 0
+
+    UNION ALL SELECT
+        'Yu-Gi-Oh! The Infinite Forbidden Booster Box',
+        89.99,
+        'Factory-sealed booster display containing 24 The Infinite Forbidden booster packs.',
+        'Booster Box', 'yugioh-infinite-forbidden-box.jpg', 20, 1
+
+    UNION ALL SELECT
+        'Yu-Gi-Oh! Rage of the Abyss Booster Box',
+        89.99,
+        'Factory-sealed booster display containing 24 Rage of the Abyss booster packs.',
+        'Booster Box', 'yugioh-rage-of-the-abyss-box.jpg', 20, 0
+
+    -- STRUCTURE DECKS - 3 PRODUCTS
+
+    UNION ALL SELECT
+        'Yu-Gi-Oh! Albaz Strike Structure Deck',
+        14.99,
+        'Sealed preconstructed structure deck featuring Fallen of Albaz and Fusion-based strategies.',
+        'Structure Deck', 'yugioh-albaz-strike-deck.jpg', 30, 0
+
+    UNION ALL SELECT
+        'Yu-Gi-Oh! Fire Kings Structure Deck',
+        12.99,
+        'Sealed preconstructed structure deck featuring Fire King monsters and destruction-based strategies.',
+        'Structure Deck', 'yugioh-fire-kings-deck.jpg', 35, 0
+
+    UNION ALL SELECT
+        'Yu-Gi-Oh! Blue-Eyes White Destiny Structure Deck',
+        14.99,
+        'Sealed preconstructed structure deck featuring Blue-Eyes White Dragon and supporting cards.',
+        'Structure Deck', 'yugioh-blue-eyes-white-destiny-deck.jpg', 40, 1
+
+    -- COLLECTIBLE TIN - 1 PRODUCT
+
+    UNION ALL SELECT
+        'Yu-Gi-Oh! 2024 Tin: Dueling Mirrors',
+        24.99,
+        'Sealed anniversary collectible tin containing three Mega-Packs featuring reprinted cards.',
+        'Collectible Tin', 'yugioh-2024-dueling-mirrors-tin.jpg', 30, 1
+
+) AS y
+
+JOIN categories c
+    ON c.name = 'Yu-Gi-Oh! TCG'
+
+WHERE NOT EXISTS
+(
+    SELECT 1
+    FROM products p
+    WHERE p.name = y.name
+      AND p.category_id = c.category_id
+);
+
+COMMIT;
 
 -- =====================================================
 -- SECTION 7: MAGIC: THE GATHERING

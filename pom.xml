@@ -11,6 +11,8 @@
     <groupId>org.yearup</groupId>
     <artifactId>Mythic-Drop-Game-Store-API</artifactId>
     <version>0.0.1-SNAPSHOT</version>
+    <name>Mythic Drop Game Store API</name>
+    <description>Spring Boot API for the Mythic Drop games and collectibles storefront.</description>
 
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>

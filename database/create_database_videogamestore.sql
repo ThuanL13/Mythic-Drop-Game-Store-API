@@ -15,7 +15,7 @@
 -- Fresh installation instructions:
 --   1. Execute this base database initialization script.
 --   2. Execute expand_mythic_drop_inventory.sql.
---   3. Verify eight categories and 192 total products.
+--   3. Verify nine categories and 264 total products.
 --   4. Configure and start the Spring Boot application.
 --
 -- Existing installation instructions:

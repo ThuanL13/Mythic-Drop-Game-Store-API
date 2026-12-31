@@ -24,15 +24,20 @@
 --   Yu-Gi-Oh! TCG           : 20 products
 --   Magic: The Gathering    : 20 products
 --
+--   Additional console games: 18 products
+--   Additional PC games     : 10 products
+--   Gaming accessories      : 22 products
+--   Collectibles            : 22 products
+--
 -- Original inventory        :  62 products
--- Additional inventory      : 130 products
--- Expected initial total    : 192 products
--- Expected categories       :   8 categories
+-- Additional inventory      : 202 products
+-- Expected initial total    : 264 products
+-- Expected categories       :   9 categories
 --
 -- Execution instructions:
 --   1. Initialize the original database if it does not exist.
 --   2. Execute this expansion script.
---   3. Verify the inventory using the queries in Section 8.
+--   3. Verify the inventory using the queries in Section 9.
 --
 -- Safety:
 --   This script does not drop or truncate existing tables.
@@ -42,14 +47,16 @@
 --
 -- ============================================================
 
-
 USE videogamestore;
+SET NAMES utf8mb4;
+
+-- Run in a dedicated session. Stop on any error and issue ROLLBACK.
+-- For a preview, change the final COMMIT to ROLLBACK before running.
+START TRANSACTION;
 
 -- =====================================================
 -- SECTION 1: EXPANDED PRODUCT CATEGORIES
 -- =====================================================
-
-START TRANSACTION;
 
 -- Add handheld gaming consoles.
 INSERT INTO categories (name, description)
@@ -106,12 +113,9 @@ WHERE NOT EXISTS (
     WHERE name = 'Magic: The Gathering'
 );
 
-COMMIT;
-
 -- =====================================================
 -- SECTION 2: GUNPLA MODEL KITS
 -- =====================================================
-START TRANSACTION;
 -- Insert Gunpla products using the actual category ID.
 -- Skip products that already exist in this category.
 
@@ -345,13 +349,9 @@ WHERE NOT EXISTS
       AND p.category_id = c.category_id
 );
 
-COMMIT;
-
-
 -- =====================================================
 -- SECTION 3: POKEMON VIDEO GAMES
 -- =====================================================
-START TRANSACTION;
 
 -- Add Pokemon video games to the existing Console Games category.
 -- Use platform names as subcategories.
@@ -555,13 +555,9 @@ WHERE NOT EXISTS
       AND p.category_id = c.category_id
 );
 
-COMMIT;
-
 -- =====================================================
 -- SECTION 4: HANDHELD CONSOLES
 -- =====================================================
-START TRANSACTION;
-
 -- Add handheld consoles to the existing category.
 -- Use manufacturer names as product subcategories.
 -- Prevent duplicate products when rerunning the script.
@@ -701,12 +697,9 @@ WHERE NOT EXISTS
       AND p.category_id = c.category_id
 );
 
-COMMIT;
-
 -- =====================================================
 -- SECTION 5: POKEMON TCG
 -- =====================================================
-START TRANSACTION;
 
 -- Add sealed Pokemon TCG products.
 -- Organize products by packaging type.
@@ -878,11 +871,9 @@ WHERE NOT EXISTS
       AND p.category_id = c.category_id
 );
 
-COMMIT;
 -- =====================================================
 -- SECTION 6: YU-GI-OH! TCG
 -- =====================================================
-START TRANSACTION;
 
 -- Add sealed Yu-Gi-Oh! TCG products.
 -- Organize products by packaging type.
@@ -1054,12 +1045,9 @@ WHERE NOT EXISTS
       AND p.category_id = c.category_id
 );
 
-COMMIT;
-
 -- =====================================================
 -- SECTION 7: MAGIC: THE GATHERING
 -- =====================================================
-START TRANSACTION;
 
 -- Add sealed Magic: The Gathering products.
 -- Organize products by packaging type.
@@ -1231,10 +1219,404 @@ WHERE NOT EXISTS
       AND p.category_id = c.category_id
 );
 
-COMMIT;
+-- ============================================================
+-- SECTION 8: ADDITIONAL GAMES, ACCESSORIES AND COLLECTIBLES
+-- ============================================================
+-- Use the actual category IDs, including when the store has custom IDs.
+INSERT INTO categories (name, description)
+SELECT 'Collectibles', 'Figures and plush toys inspired by games.'
+WHERE NOT EXISTS (SELECT 1 FROM categories WHERE name = 'Collectibles');
+
+-- A matching name or image filename is already in use. Leave that row unchanged.
+-- Skip ambiguous or missing categories and inspect the totals in Section 9.
+INSERT INTO products
+    (name, price, category_id, description, subcategory, image_url, stock, featured)
+SELECT
+    item.name, item.price, c.category_id, item.description,
+    item.subcategory, item.image_url, item.stock, item.featured
+FROM
+(
+    -- Console Games (18)
+    SELECT
+        'Persona Q2: New Cinema Labyrinth (3DS)' AS name, 49.99 AS price, 'Console Games' AS collection_name,
+        'Map movie-themed labyrinths with heroes from across the Persona series.' AS description,
+        'Dungeon crawler' AS subcategory, 'persona-q2-new-cinema-labyrinth-3ds.jpg' AS image_url, 18 AS stock, 1 AS featured
+
+    UNION ALL SELECT
+        'Persona 5: Dancing in Starlight (PS4)', 29.99, 'Console Games',
+        'Take the Phantom Thieves to the dance floor in the Velvet Room.',
+        'Rhythm', 'persona-5-dancing-in-starlight-ps4.jpg', 18, 0
+
+    UNION ALL SELECT
+        'Persona 3: Dancing in Moonlight (PS4)', 29.99, 'Console Games',
+        'Dance with the SEES team to remixes from Persona 3.',
+        'Rhythm', 'persona-3-dancing-in-moonlight-ps4.jpg', 18, 0
+
+    UNION ALL SELECT
+        'Persona 4: Dancing All Night - Disco Fever Edition (PS Vita)', 34.99, 'Console Games',
+        'Follow the Investigation Team into the Midnight Stage.',
+        'Rhythm', 'persona-4-dancing-all-night-disco-fever-edition-ps-vita.jpg', 18, 0
+
+    UNION ALL SELECT
+        'Final Fantasy VII Rebirth (PS5)', 49.99, 'Console Games',
+        'Travel beyond Midgar with Cloud and his allies in pursuit of Sephiroth.',
+        'Action RPG', 'final-fantasy-vii-rebirth-ps5.jpg', 18, 1
+
+    UNION ALL SELECT
+        'Final Fantasy XVI (PS5)', 39.99, 'Console Games',
+        'Wield the powers of the Eikons in the war for Valisthea.',
+        'Action RPG', 'final-fantasy-xvi-ps5.jpg', 18, 0
+
+    UNION ALL SELECT
+        'Fire Emblem: Three Houses (Switch)', 49.99, 'Console Games',
+        'Choose a house and lead its students in tactical battles.',
+        'Strategy', 'fire-emblem-three-houses-switch.jpg', 18, 0
+
+    UNION ALL SELECT
+        'Xenoblade Chronicles 3 (Switch)', 49.99, 'Console Games',
+        'Unite soldiers from opposing nations on a journey across Aionios.',
+        'JRPG', 'xenoblade-chronicles-3-switch.jpg', 18, 0
+
+    UNION ALL SELECT
+        'The Legend of Zelda: Tears of the Kingdom (Switch)', 59.99, 'Console Games',
+        'Build machines and explore the skies and depths of Hyrule.',
+        'Adventure', 'the-legend-of-zelda-tears-of-the-kingdom-switch.jpg', 20, 1
+
+    UNION ALL SELECT
+        'Super Mario Bros. Wonder (Switch)', 49.99, 'Console Games',
+        'Discover Wonder Flowers that transform the courses of the Flower Kingdom.',
+        'Platformer', 'super-mario-bros-wonder-switch.jpg', 20, 0
+
+    UNION ALL SELECT
+        'Persona 3 Reload (PS5)', 49.99, 'Console Games',
+        'Explore Tartarus after midnight and build friendships by day.',
+        'JRPG', 'persona-3-reload-ps5.jpg', 20, 1
+
+    UNION ALL SELECT
+        'Persona 5 Royal (PS5)', 39.99, 'Console Games',
+        'Lead the Phantom Thieves through Tokyo and the Metaverse.',
+        'JRPG', 'persona-5-royal-ps5.jpg', 20, 1
+
+    UNION ALL SELECT
+        'Persona 5 Strikers (PS4)', 29.99, 'Console Games',
+        'Travel across Japan in a fast-paced Phantom Thieves reunion.',
+        'Action RPG', 'persona-5-strikers-ps4.jpg', 20, 0
+
+    UNION ALL SELECT
+        'Persona 5 Tactica (Switch)', 29.99, 'Console Games',
+        'Plan turn-based ambushes and rescue allies in a strange kingdom.',
+        'Strategy', 'persona-5-tactica-switch.jpg', 20, 0
+
+    UNION ALL SELECT
+        'Persona 4 Arena Ultimax (Switch)', 24.99, 'Console Games',
+        'Face off with fighters from Persona 3 and Persona 4.',
+        'Fighting', 'persona-4-arena-ultimax-switch.jpg', 20, 0
+
+    UNION ALL SELECT
+        'Persona Q: Shadow of the Labyrinth (3DS)', 39.99, 'Console Games',
+        'Map dungeons with a team drawn from two Persona casts.',
+        'Dungeon crawler', 'persona-q-shadow-of-the-labyrinth-3ds.jpg', 20, 0
+
+    UNION ALL SELECT
+        'Metaphor: ReFantazio Launch Edition (PS5)', 54.99, 'Console Games',
+        'Build alliances in a royal tournament across Euchronia.',
+        'JRPG', 'metaphor-refantazio-launch-edition-ps5.jpg', 20, 1
+
+    UNION ALL SELECT
+        'Shin Megami Tensei V: Vengeance (Switch)', 44.99, 'Console Games',
+        'Recruit demons and choose a path through a ruined Tokyo.',
+        'JRPG', 'shin-megami-tensei-v-vengeance-switch.jpg', 20, 0
+
+    -- PC Games (10)
+    UNION ALL SELECT
+        'NieR:Automata (PC)', 29.99, 'PC Games',
+        'Fight machine lifeforms as androids on a deserted Earth.',
+        'Action RPG', 'nier-automata-pc.jpg', 20, 0
+
+    UNION ALL SELECT
+        'Sekiro: Shadows Die Twice (PC)', 39.99, 'PC Games',
+        'Master deflections and prosthetic tools as a shinobi in Ashina.',
+        'Action', 'sekiro-shadows-die-twice-pc.jpg', 20, 0
+
+    UNION ALL SELECT
+        'Dark Souls III (PC)', 39.99, 'PC Games',
+        'Hunt the Lords of Cinder across the ruins of Lothric.',
+        'Action RPG', 'dark-souls-iii-pc.jpg', 20, 0
+
+    UNION ALL SELECT
+        'Hades II (PC)', 29.99, 'PC Games',
+        'Learn witchcraft as Melinoë and challenge the Titan of Time.',
+        'Roguelike', 'hades-ii-pc.jpg', 20, 1
+
+    UNION ALL SELECT
+        'Celeste (PC)', 19.99, 'PC Games',
+        'Help Madeline scale a mountain with precise jumps and air dashes.',
+        'Platformer', 'celeste-pc.jpg', 20, 0
+
+    UNION ALL SELECT
+        'Slay the Spire (PC)', 24.99, 'PC Games',
+        'Build a deck, collect relics and choose a path up the Spire.',
+        'Deckbuilder', 'slay-the-spire-pc.jpg', 20, 0
+
+    UNION ALL SELECT
+        'Persona 4 Golden (PC)', 19.99, 'PC Games',
+        'Investigate mysterious disappearances in the town of Inaba.',
+        'JRPG', 'persona-4-golden-pc.jpg', 20, 1
+
+    UNION ALL SELECT
+        'Persona 3 Portable (PC)', 19.99, 'PC Games',
+        'Choose a protagonist and confront the Dark Hour.',
+        'JRPG', 'persona-3-portable-pc.jpg', 20, 0
+
+    UNION ALL SELECT
+        'Hades (PC)', 24.99, 'PC Games',
+        'Fight your way out of the Underworld with gifts from Olympus.',
+        'Roguelike', 'hades-pc.jpg', 20, 0
+
+    UNION ALL SELECT
+        'Hollow Knight (PC)', 14.99, 'PC Games',
+        'Explore the forgotten tunnels and kingdoms of Hallownest.',
+        'Metroidvania', 'hollow-knight-pc.jpg', 20, 0
+
+    -- Gaming Accessories (22)
+    UNION ALL SELECT
+        'Logitech G PRO X SUPERLIGHT 2 - Black', 139.99, 'Gaming Accessories',
+        'Lightweight wireless gaming mouse for competitive play.',
+        'Mouse', 'logitech-g-pro-x-superlight-2-black.jpg', 14, 1
+
+    UNION ALL SELECT
+        'Razer Basilisk V3 - Black', 59.99, 'Gaming Accessories',
+        'Wired ergonomic mouse with a thumb rest and programmable controls.',
+        'Mouse', 'razer-basilisk-v3-black.jpg', 14, 0
+
+    UNION ALL SELECT
+        'SteelSeries Apex Pro Mini', 149.99, 'Gaming Accessories',
+        'Compact gaming keyboard with adjustable key actuation.',
+        'Keyboard', 'steelseries-apex-pro-mini.jpg', 14, 0
+
+    UNION ALL SELECT
+        'HyperX Alloy Origins 60', 89.99, 'Gaming Accessories',
+        'A 60 percent mechanical keyboard that leaves more space for mouse movement.',
+        'Keyboard', 'hyperx-alloy-origins-60.jpg', 14, 0
+
+    UNION ALL SELECT
+        'Logitech G733 LIGHTSPEED - White', 119.99, 'Gaming Accessories',
+        'Wireless gaming headset with a suspension strap and RGB lighting.',
+        'Headset', 'logitech-g733-lightspeed-white.jpg', 14, 0
+
+    UNION ALL SELECT
+        'Sony PULSE Elite - White', 149.99, 'Gaming Accessories',
+        'Wireless PlayStation headset with a retractable microphone.',
+        'Headset', 'sony-pulse-elite-white.jpg', 14, 0
+
+    UNION ALL SELECT
+        'HyperX QuadCast S - Black', 129.99, 'Gaming Accessories',
+        'USB microphone with RGB lighting and a shock mount.',
+        'Streaming', 'hyperx-quadcast-s-black.jpg', 14, 1
+
+    UNION ALL SELECT
+        'Elgato Game Capture HD60 X', 149.99, 'Gaming Accessories',
+        'External HDMI capture device for recording and streaming console gameplay.',
+        'Streaming', 'elgato-game-capture-hd60-x.jpg', 14, 0
+
+    UNION ALL SELECT
+        'Elgato Stream Deck Mini', 59.99, 'Gaming Accessories',
+        'Six customizable LCD keys for shortcuts and broadcast controls.',
+        'Streaming', 'elgato-stream-deck-mini.jpg', 12, 0
+
+    UNION ALL SELECT
+        'Logitech G29 Driving Force', 249.99, 'Gaming Accessories',
+        'Force-feedback racing wheel and pedals for PlayStation and PC.',
+        'Racing', 'logitech-g29-driving-force.jpg', 12, 1
+
+    UNION ALL SELECT
+        'Thrustmaster TH8S Shifter Add-On', 69.99, 'Gaming Accessories',
+        'H-pattern gear shifter for compatible racing setups.',
+        'Racing', 'thrustmaster-th8s-shifter-add-on.jpg', 12, 0
+
+    UNION ALL SELECT
+        'Nintendo Switch Joy-Con Pair - Neon Blue and Red', 74.99, 'Gaming Accessories',
+        'A pair of detachable controllers for Nintendo Switch.',
+        'Controller', 'nintendo-switch-joy-con-pair-neon-blue-and-red.jpg', 12, 0
+
+    UNION ALL SELECT
+        'SanDisk 128 GB microSDXC for Nintendo Switch', 19.99, 'Gaming Accessories',
+        'Expand Switch storage with a red Super Mushroom memory card.',
+        'Storage', 'sandisk-128-gb-microsdxc-for-nintendo-switch.jpg', 12, 0
+
+    UNION ALL SELECT
+        'Razer Kishi V2 for Android', 79.99, 'Gaming Accessories',
+        'Telescoping mobile controller for compatible Android phones.',
+        'Controller', 'razer-kishi-v2-for-android.jpg', 12, 0
+
+    UNION ALL SELECT
+        'Dragon Shield Matte Black Sleeves - 100', 12.99, 'Gaming Accessories',
+        'Protect standard-size trading cards with textured matte sleeves.',
+        'Card supplies', 'dragon-shield-matte-black-sleeves-100.jpg', 12, 0
+
+    UNION ALL SELECT
+        'Ultimate Guard Boulder 100+ Clear', 14.99, 'Gaming Accessories',
+        'Transparent deck case for storing and carrying sleeved cards.',
+        'Card supplies', 'ultimate-guard-boulder-100-clear.jpg', 12, 0
+
+    UNION ALL SELECT
+        'Sony DualSense Edge', 189.99, 'Gaming Accessories',
+        'Customize controls and stick sensitivity for PS5.',
+        'Controller', 'sony-dualsense-edge.jpg', 15, 1
+
+    UNION ALL SELECT
+        'Xbox Elite Wireless Controller Series 2', 159.99, 'Gaming Accessories',
+        'Tune stick tension and map rear paddles for Xbox and PC.',
+        'Controller', 'xbox-elite-wireless-controller-series-2.jpg', 15, 0
+
+    UNION ALL SELECT
+        'Logitech G502 HERO', 44.99, 'Gaming Accessories',
+        'Wired gaming mouse with programmable controls and adjustable weights.',
+        'Mouse', 'logitech-g502-hero.jpg', 15, 0
+
+    UNION ALL SELECT
+        'Razer BlackShark V2 X for Xbox', 49.99, 'Gaming Accessories',
+        'Wired over-ear headset in black with a boom microphone.',
+        'Headset', 'razer-blackshark-v2-x-for-xbox.jpg', 15, 0
+
+    UNION ALL SELECT
+        'Elgato Wave:3', 139.99, 'Gaming Accessories',
+        'USB condenser microphone for streaming and recording.',
+        'Streaming', 'elgato-wave-3.jpg', 15, 0
+
+    UNION ALL SELECT
+        '8BitDo Ultimate 2C Wireless - Mint', 29.99, 'Gaming Accessories',
+        'Mint wireless controller for Windows and Android.',
+        'Controller', '8bitdo-ultimate-2c-wireless-mint.jpg', 15, 0
+
+    -- Collectibles (22)
+    UNION ALL SELECT
+        'Persona 5 Futaba Sakura Nendoroid', 59.99, 'Collectibles',
+        'Display the Phantom Thieves’ navigator with her signature glasses and headphones.',
+        'Figure', 'persona-5-futaba-sakura-nendoroid.jpg', 8, 1
+
+    UNION ALL SELECT
+        'Persona 5 Makoto Niijima Nendoroid - Queen', 64.99, 'Collectibles',
+        'Add the student council president in her Queen outfit to your lineup.',
+        'Figure', 'persona-5-makoto-niijima-nendoroid-queen.jpg', 8, 0
+
+    UNION ALL SELECT
+        'Persona 5 Ann Takamaki Nendoroid - Panther', 64.99, 'Collectibles',
+        'A poseable Panther figure in her red Phantom Thief suit.',
+        'Figure', 'persona-5-ann-takamaki-nendoroid-panther.jpg', 8, 0
+
+    UNION ALL SELECT
+        'Persona 5 Yusuke Kitagawa Nendoroid - Fox', 64.99, 'Collectibles',
+        'Display Fox with his white mask and sword.',
+        'Figure', 'persona-5-yusuke-kitagawa-nendoroid-fox.jpg', 8, 0
+
+    UNION ALL SELECT
+        'Persona 5 Goro Akechi Nendoroid - Crow', 69.99, 'Collectibles',
+        'A miniature of the detective in his white Phantom Thief uniform.',
+        'Figure', 'persona-5-goro-akechi-nendoroid-crow.jpg', 8, 0
+
+    UNION ALL SELECT
+        'Persona 4 Teddie Nendoroid', 54.99, 'Collectibles',
+        'Bring the red and white bear from the TV World to your shelf.',
+        'Figure', 'persona-4-teddie-nendoroid.jpg', 8, 0
+
+    UNION ALL SELECT
+        'Eevee Sitting Cuties Plush', 16.99, 'Collectibles',
+        'A seated Eevee with a fluffy cream collar and pointed ears.',
+        'Plush', 'eevee-sitting-cuties-plush.jpg', 8, 0
+
+    UNION ALL SELECT
+        'Gengar Sitting Cuties Plush', 16.99, 'Collectibles',
+        'A grinning purple Ghost-type companion for your desk.',
+        'Plush', 'gengar-sitting-cuties-plush.jpg', 8, 1
+
+    UNION ALL SELECT
+        'Snorlax Sitting Cuties Plush', 18.99, 'Collectibles',
+        'Give sleepy Snorlax a place to rest beside your monitor.',
+        'Plush', 'snorlax-sitting-cuties-plush.jpg', 10, 0
+
+    UNION ALL SELECT
+        'Dragonite Sitting Cuties Plush', 18.99, 'Collectibles',
+        'A soft orange Dragonite with small wings and curled antennae.',
+        'Plush', 'dragonite-sitting-cuties-plush.jpg', 10, 0
+
+    UNION ALL SELECT
+        'Mew Sitting Cuties Plush', 16.99, 'Collectibles',
+        'A pink Mew plush with blue eyes and a long tail.',
+        'Plush', 'mew-sitting-cuties-plush.jpg', 10, 0
+
+    UNION ALL SELECT
+        'Bulbasaur Sitting Cuties Plush', 16.99, 'Collectibles',
+        'A seated Kanto starter with a green bulb on its back.',
+        'Plush', 'bulbasaur-sitting-cuties-plush.jpg', 10, 0
+
+    UNION ALL SELECT
+        'Link amiibo - Tears of the Kingdom', 19.99, 'Collectibles',
+        'Link reaches forward with the power of his new arm.',
+        'amiibo', 'link-amiibo-tears-of-the-kingdom.jpg', 10, 1
+
+    UNION ALL SELECT
+        'Zelda amiibo - Tears of the Kingdom', 19.99, 'Collectibles',
+        'Princess Zelda holds the damaged Master Sword in this display figure.',
+        'amiibo', 'zelda-amiibo-tears-of-the-kingdom.jpg', 10, 0
+
+    UNION ALL SELECT
+        'Ganondorf amiibo - Tears of the Kingdom', 24.99, 'Collectibles',
+        'A wide-stance Ganondorf figure from Tears of the Kingdom.',
+        'amiibo', 'ganondorf-amiibo-tears-of-the-kingdom.jpg', 10, 0
+
+    UNION ALL SELECT
+        'Cloud amiibo - Super Smash Bros.', 19.99, 'Collectibles',
+        'Cloud Strife carries his Buster Sword in the Super Smash Bros. series.',
+        'amiibo', 'cloud-amiibo-super-smash-bros.jpg', 10, 0
+
+    UNION ALL SELECT
+        'Persona 5 Joker Nendoroid', 59.99, 'Collectibles',
+        'Pose the leader of the Phantom Thieves in his signature mask.',
+        'Figure', 'persona-5-joker-nendoroid.jpg', 8, 1
+
+    UNION ALL SELECT
+        'Persona 5 Morgana Nendoroid', 54.99, 'Collectibles',
+        'Add the Phantom Thieves’ feline guide to your display.',
+        'Figure', 'persona-5-morgana-nendoroid.jpg', 8, 0
+
+    UNION ALL SELECT
+        'Persona 4 Yu Narukami Figure', 79.99, 'Collectibles',
+        'Display the Investigation Team leader in his school uniform.',
+        'Figure', 'persona-4-yu-narukami-figure.jpg', 8, 0
+
+    UNION ALL SELECT
+        'Persona 3 Reload Protagonist POP UP PARADE', 44.99, 'Collectibles',
+        'A display figure of the blue-haired protagonist in uniform.',
+        'Figure', 'persona-3-reload-protagonist-pop-up-parade.jpg', 8, 0
+
+    UNION ALL SELECT
+        'Hollow Knight Knight Plush', 29.99, 'Collectibles',
+        'A soft version of the tiny explorer of Hallownest.',
+        'Plush', 'hollow-knight-knight-plush.jpg', 8, 1
+
+    UNION ALL SELECT
+        'Pikachu Sitting Cuties Plush', 16.99, 'Collectibles',
+        'A seated Pikachu plush for a desk or display shelf.',
+        'Plush', 'pikachu-sitting-cuties-plush.jpg', 8, 0
+
+) AS item
+JOIN (
+    SELECT name, MIN(category_id) AS category_id
+    FROM categories
+    GROUP BY name
+    HAVING COUNT(*) = 1
+) AS c ON c.name = item.collection_name
+WHERE NOT EXISTS (
+    SELECT 1 FROM products p
+    WHERE p.name = item.name OR p.image_url = item.image_url
+);
+
+-- Only counts the final 72-item batch. A complete rerun should return zero.
+SELECT ROW_COUNT() AS new_batch_products;
 
 -- ============================================================
--- SECTION 8: INVENTORY VERIFICATION
+-- SECTION 9: INVENTORY VERIFICATION
 -- ============================================================
 
 -- Display all categories and their product counts.
@@ -1265,3 +1647,13 @@ FROM products
 GROUP BY category_id, name
 HAVING COUNT(*) > 1;
 
+-- A clean installation should return no rows from either check.
+SELECT name, COUNT(*) AS category_copies
+FROM categories GROUP BY name HAVING COUNT(*) > 1;
+
+SELECT p.product_id, p.name FROM products p
+LEFT JOIN categories c ON c.category_id = p.category_id
+WHERE c.category_id IS NULL;
+
+-- Keep this last. Change to ROLLBACK for a preview.
+COMMIT;

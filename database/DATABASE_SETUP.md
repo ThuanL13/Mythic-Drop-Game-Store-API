@@ -1,87 +1,56 @@
-# Mythic Drop — Database Setup
+# Mythic Drop — Database setup
 
-## Overview
+The Spring Boot API uses MySQL and defaults to the `videogamestore` schema. The frontend stores product images under `images/products/`. MySQL stores their filenames.
 
-Mythic Drop uses MySQL to store products, categories, users, profiles, shopping carts and completed orders.
+## Choose your installation path
 
-The database schema is named `videogamestore`.
+| Starting point | Run in MySQL Workbench | Expected final catalog |
+|---|---|---|
+| Empty development server | Base initializer once, then expansion | 264 products in 9 categories |
+| Original 62 products | Expansion only | 264 products in 9 categories |
+| Previous 192 products | Expansion only | 72 added |
+| Earlier 216 products | Expansion only | 48 added |
+| Complete 264 products | No import needed | A sequential rerun adds zero |
 
-## SQL Scripts
+**The base initializer `create_database_videogamestore.sql` drops the entire database.** Use it only for a fresh disposable installation. It creates seven tables, demonstration accounts and 62 products. Keep private backups outside Git.
 
-| Script | Purpose |
-|---|---|
-| `create_database_videogamestore.sql` | Initializes the original database schema and demonstration data. |
-| `expand_mythic_drop_inventory.sql` | Adds five product categories and 130 additional products. |
+## Expand an existing store
 
-## Fresh Installation
+1. Back up the working database privately. Rehearse on a disposable MySQL copy first. If the copy has another name, change the script's USE line in the rehearsal copy. Confirm that categories and products use InnoDB. Use a dedicated connection with no pending transaction.
+2. Check the current counts using the queries below. Confirm that each category name is unique and that the three base categories exist. If you customized category names or added products independently, review those differences first.
+3. Open `expand_mythic_drop_inventory.sql`. Run only one import at a time. Enable stop on error. Do not run a separate expand_catalog.sql.
+4. For a preview, change the last COMMIT to ROLLBACK in a temporary editor copy. Run the entire script. Section 9 reports totals inside the transaction. Run the count queries again after rollback to verify the original counts. Even a rollback can consume auto-increment IDs.
+5. For installation, run the repository version with its final COMMIT after reviewing the preview. If any statement fails, stop and execute ROLLBACK on that connection. Check the committed counts separately.
+6. Restart the API if necessary, check GET /categories and GET /products on the configured server, then refresh the storefront. Check a Persona game, a new accessory and a collectible.
 
-1. Open MySQL Workbench and connect to your MySQL server.
-2. Open and execute `create_database_videogamestore.sql`.
-3. Open and execute `expand_mythic_drop_inventory.sql`.
-4. Verify that the database contains eight categories and 192 products.
-5. Configure the Spring Boot datasource credentials.
-6. Start the Spring Boot application.
+The expansion uses one transaction and preserves existing records. The original expansion adds 130 products. Section 8 adds 18 console games, 10 PC games, 22 accessories and 22 collectibles. Its new_batch_products count covers only these final 72 items. A match on product name or image filename skips that candidate. Missing or ambiguous category matches can also reduce that count. The script does not reset prices or replenish existing stock.
 
-**Warning:** The base initialization script drops and recreates the database. Do not execute it against an existing database containing data you wish to preserve.
-
-## Existing Installation
-
-Execute only `expand_mythic_drop_inventory.sql` to add the expanded inventory.
-
-The expansion script uses category-name lookups and duplicate checks to preserve existing records during sequential reruns.
-
-## Expected Initial Inventory
+## Expected catalog
 
 | Category | Products |
 |---|---:|
-| Console Games | 45 |
-| PC Games | 19 |
-| Gaming Accessories | 23 |
+| Console Games | 63 |
+| PC Games | 29 |
+| Gaming Accessories | 45 |
 | Handheld Consoles | 15 |
 | Gunpla Model Kits | 30 |
 | Pokémon TCG | 20 |
 | Yu-Gi-Oh! TCG | 20 |
 | Magic: The Gathering | 20 |
-| **Total** | **192** |
+| Collectibles | 22 |
+| **Total** | **264** |
 
-## Inventory Verification
-
-Execute the following SQL statements:
+## Verification
 
 ```sql
 USE videogamestore;
-
-SELECT COUNT(*) AS total_categories
-FROM categories;
-
-SELECT COUNT(*) AS total_products
-FROM products;
+SELECT COUNT(*) AS total_categories FROM categories;
+SELECT COUNT(*) AS total_products FROM products;
+SELECT c.category_id, c.name, COUNT(p.product_id) AS products
+FROM categories c LEFT JOIN products p ON p.category_id = c.category_id
+GROUP BY c.category_id, c.name ORDER BY c.category_id;
 ```
 
-Expected initial results:
+Section 9 reports duplicate names and orphaned products. The original data includes three Xbox Wireless Controller records and two Gaming Mousepad XL records. Retain them to preserve IDs referenced by carts and order lines. Expect no duplicate category names or orphaned products.
 
-- Total categories: 8
-- Total products: 192
-
-Additional category and duplicate-name verification queries are available in Section 8 of the expansion script.
-
-## API Verification
-
-After starting the Spring Boot application, verify:
-
-- `GET http://localhost:8080/categories`
-- `GET http://localhost:8080/products`
-
-Both requests should return HTTP 200 OK without authentication.
-
-A freshly initialized database should return eight categories and 192 products.
-
-## Demonstration Data
-
-Product prices, stock quantities and demonstration accounts are intended for educational purposes. They do not represent live commercial inventory or current market prices.
-
-## Data Preservation
-
-The expansion script does not drop or truncate existing tables. Existing products, accounts, profiles, shopping carts and orders are preserved.
-
-The original starter inventory contains some products with matching names. These records are intentionally retained.
+Prices, featured flags and starting stock are demonstration values. Purchases change stock. Keep customer profiles, purchases, private credentials and local database dumps out of the repository.

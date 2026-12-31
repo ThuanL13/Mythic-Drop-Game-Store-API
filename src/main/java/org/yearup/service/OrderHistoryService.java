@@ -21,7 +21,7 @@ public class OrderHistoryService {
 
     public record Summary(int orderId, LocalDateTime placedAt, int itemCount,
                           BigDecimal shipping, BigDecimal total) {}
-    public record Item(int productId, String name, int quantity, BigDecimal unitPrice,
+    public record Item(int productId, String name, String imageUrl, int quantity, BigDecimal unitPrice,
                        BigDecimal discount, BigDecimal lineTotal) {}
     public record Receipt(Summary order, List<Item> items) {}
 
@@ -53,13 +53,13 @@ public class OrderHistoryService {
                 .stream().findFirst().orElseThrow(() ->
                         new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found"));
         List<Item> items = jdbc.query("""
-                SELECT l.product_id, p.name, l.quantity, l.sales_price, l.discount,
+                SELECT l.product_id, p.name, p.image_url, l.quantity, l.sales_price, l.discount,
                        l.sales_price * l.quantity - l.discount AS line_total
                 FROM order_line_items l JOIN orders o ON l.order_id = o.order_id
                 JOIN products p ON p.product_id = l.product_id
                 WHERE o.user_id = ? AND o.order_id = ?
                 ORDER BY l.order_line_item_id
-                """, (r, i) -> new Item(r.getInt("product_id"), r.getString("name"),
+                """, (r, i) -> new Item(r.getInt("product_id"), r.getString("name"), r.getString("image_url"),
                         r.getInt("quantity"), r.getBigDecimal("sales_price"),
                         r.getBigDecimal("discount"), r.getBigDecimal("line_total")), userId, orderId);
         return new Receipt(order, items);

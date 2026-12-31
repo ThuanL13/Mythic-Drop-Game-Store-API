@@ -4,7 +4,7 @@
 -- Source: ThuanL13/Mythic-Drop-Game-Store-API, master
 -- Commit: 7eba1fb542f5a9f8f0b09f088d4428ae0eec657a
 -- Consolidates database/create_database_videogamestore.sql,
--- database/expand_mythic_drop_inventory.sql (including section 8B),
+-- database/expand_mythic_drop_demo_demo_inventory.sql (including section 8B),
 -- and database/migrations/V121_V123__safe_schema_upgrade.sql.
 --
 -- 7 tables | 9 categories | 264 products | 264 distinct image filenames
@@ -15,18 +15,18 @@
 -- SAFETY: Import only into a fresh schema. The default schema below is
 -- separate from the application's existing videogamestore database.
 -- Stop on the FIRST error. Do not enable continue-on-error.
--- If mythic_drop_demo exists, choose a new unused name in BOTH lines.
+-- If mythic_drop_demo_demo exists, choose a new unused name in BOTH lines.
 -- Do not import over any schema containing data you want to keep.
 -- No DROP, DELETE, TRUNCATE, or disabling of foreign keys is needed.
 -- DDL implicitly commits in MySQL; catalog inserts use one transaction.
 -- Set the backend run configuration environment variable
--- DB_NAME=mythic_drop_demo to use this schema.
+-- DB_NAME=mythic_drop_demo_demo to use this schema.
 -- Register a new customer through the application after setup.
 -- ============================================================
 
-CREATE DATABASE mythic_drop_demo
+CREATE DATABASE mythic_drop_demo_demo
     CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
-USE mythic_drop_demo;
+USE mythic_drop_demo_demo;
 SET NAMES utf8mb4;
 
 -- 1. Database structure with the latest schema migration applied.

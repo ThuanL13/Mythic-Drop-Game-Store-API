@@ -377,8 +377,8 @@ class OrderServiceTest {
         Profile profile = new Profile();
         profile.setUserId(userId);
 
-        // Generate an address containing 101 characters.
-        profile.setAddress("A".repeat(101));
+        // Generate an address containing 201 characters.
+        profile.setAddress("A".repeat(201));
 
         profile.setCity("Dallas");
         profile.setState("TX");
@@ -397,7 +397,7 @@ class OrderServiceTest {
         // Assert
         assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
 
-        assertEquals("Address cannot exceed 100 characters", exception.getReason());
+        assertEquals("Address cannot exceed 200 characters", exception.getReason());
 
         verify(profileService, times(1)).getByUserId(userId);
 

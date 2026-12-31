@@ -16,8 +16,6 @@ import java.util.List;
 @RestController
 // Sets the base URL for all category endpoints.
 @RequestMapping("/categories")
-// Allows the frontend to communicate with this controller.
-@CrossOrigin
 public class CategoriesController
 {
     // Dependencies needed by the controller.

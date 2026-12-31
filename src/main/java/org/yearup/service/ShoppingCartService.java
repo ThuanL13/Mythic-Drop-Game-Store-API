@@ -16,12 +16,18 @@ import java.util.List;
 public class ShoppingCartService {
     private final ShoppingCartRepository shoppingCartRepository;
     private final ProductService productService;
+    private final org.yearup.repository.UserRepository userRepository;
 
     // Constructor injection provides the required dependencies.
     public ShoppingCartService(ShoppingCartRepository shoppingCartRepository,
-            ProductService productService) {
+            ProductService productService, org.yearup.repository.UserRepository userRepository) {
         this.shoppingCartRepository = shoppingCartRepository;
         this.productService = productService;
+        this.userRepository = userRepository;
+    }
+    private void lockCustomer(int userId) {
+        userRepository.findByIdForUpdate(userId).orElseThrow(() ->
+                new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Customer not found"));
     }
     public ShoppingCart getByUserId(int userId) {
         // Create an empty shopping cart for the current user.
@@ -51,7 +57,9 @@ public class ShoppingCartService {
     }
     @Transactional
     public ShoppingCart addProduct(int userId, int productId)
-    {   // Retrieve the product that the customer wants to add.
+    {
+        lockCustomer(userId);
+        // Retrieve the product that the customer wants to add.
         Product product = productService.getById(productId);
 
         // Prevent customers from adding nonexistent products.
@@ -98,6 +106,7 @@ public class ShoppingCartService {
         if (quantity == null || quantity < 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Quantity must be zero or greater");
         }
+        lockCustomer(userId);
         // Retrieve the requested product.
         Product product = productService.getById(productId);
 
@@ -136,7 +145,9 @@ public class ShoppingCartService {
     }
     @Transactional
     public ShoppingCart clearCart(int userId)
-    {   // Delete all shopping cart items belonging to this customer.
+    {
+        lockCustomer(userId);
+        // Delete all shopping cart items belonging to this customer.
         shoppingCartRepository.deleteByUserId(userId);
 
         // Return an empty shopping cart after clearing the items.

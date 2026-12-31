@@ -1,6 +1,8 @@
 package org.yearup.controllers;
 
 import jakarta.validation.Valid;
+import java.nio.charset.StandardCharsets;
+import org.springframework.transaction.annotation.Transactional;
 
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -25,7 +27,6 @@ import org.yearup.security.jwt.JWTFilter;
 import org.yearup.security.jwt.TokenProvider;
 
 @RestController
-@CrossOrigin
 @PreAuthorize("permitAll()")
 public class AuthenticationController {
 
@@ -46,13 +47,13 @@ public class AuthenticationController {
         try
         {
             UsernamePasswordAuthenticationToken authenticationToken =
-                    new UsernamePasswordAuthenticationToken(loginDto.getUsername(), loginDto.getPassword());
+                    new UsernamePasswordAuthenticationToken(loginDto.getUsername().strip(), loginDto.getPassword());
 
             Authentication authentication = authenticationManager.authenticate(authenticationToken);
             SecurityContextHolder.getContext().setAuthentication(authentication);
             String jwt = tokenProvider.createToken(authentication, false);
 
-            User user = userService.getByUserName(loginDto.getUsername());
+            User user = userService.getByUserName(authentication.getName());
 
             HttpHeaders httpHeaders = new HttpHeaders();
             httpHeaders.add(JWTFilter.AUTHORIZATION_HEADER, "Bearer " + jwt);
@@ -65,19 +66,22 @@ public class AuthenticationController {
         }
     }
 
-    @ResponseStatus(HttpStatus.CREATED)
+    @Transactional
     @RequestMapping(value = "/register", method = RequestMethod.POST)
     public ResponseEntity<User> register(@Valid @RequestBody RegisterUserDto newUser) {
 
-        boolean exists = userService.exists(newUser.getUsername());
-        if (exists)
-        {
-            // duplicate username -> 400 (not a 500)
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "User Already Exists.");
+        String username = newUser.getUsername().strip().toLowerCase(java.util.Locale.ROOT);
+        String password = newUser.getPassword();
+        if (!password.equals(newUser.getConfirmPassword()) ||
+                password.getBytes(StandardCharsets.UTF_8).length > 72) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Passwords must match and must not exceed 72 UTF-8 bytes.");
         }
-
-        // create user
-        User user = userService.create(new User(0, newUser.getUsername(), newUser.getPassword(), newUser.getRole()));
+        if (userService.exists(username)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Username already exists.");
+        }
+        // Never allow a public registration request to choose its own privileges.
+        User user = userService.create(new User(0, username, password, "ROLE_USER"));
 
         // create profile
         Profile profile = new Profile();

@@ -21,6 +21,9 @@ class ProductServiceTest
     // Mock the repository so the tests do not use
     // the actual MySQL database.
     @Mock
+    private org.yearup.repository.CategoryRepository categoryRepository;
+
+    @Mock
     private ProductRepository productRepository;
 
     // Inject the mocked repository into ProductService.
@@ -597,7 +600,8 @@ class ProductServiceTest
         );
 
         // Mock the repository finding the original product.
-        when(productRepository.findById(1)).thenReturn(Optional.of(existingProduct));
+        when(productRepository.findByIdForUpdate(1)).thenReturn(Optional.of(existingProduct));
+        when(categoryRepository.existsById(1)).thenReturn(true);
 
         // Mock the repository saving the modified product.
         when(productRepository.save(existingProduct)).thenReturn(existingProduct);
@@ -610,7 +614,38 @@ class ProductServiceTest
         assertEquals(75, existingProduct.getStock());
 
         // Verify that the repository retrieved and saved the product.
-        verify(productRepository, times(1)).findById(1);
+        verify(productRepository, times(1)).findByIdForUpdate(1);
         verify(productRepository, times(1)).save(existingProduct);
+    }
+
+    @Test
+    void search_whenPriceRangeReversed_shouldReject() {
+        var error = assertThrows(org.springframework.web.server.ResponseStatusException.class,
+                () -> productService.search(null, new BigDecimal("20"), new BigDecimal("10"), null));
+        assertEquals(org.springframework.http.HttpStatus.BAD_REQUEST, error.getStatusCode());
+        verifyNoInteractions(productRepository);
+    }
+
+    @Test
+    void create_whenNegativePrice_shouldRejectBeforeSaving() {
+        Product product = new Product();
+        product.setName("QA product");
+        product.setPrice(new BigDecimal("-1.00"));
+        product.setCategoryId(1);
+        assertThrows(org.springframework.web.server.ResponseStatusException.class,
+                () -> productService.create(product));
+        verifyNoInteractions(productRepository);
+    }
+
+    @Test
+    void create_whenCategoryMissing_shouldReject() {
+        Product product = new Product();
+        product.setName("QA product");
+        product.setPrice(new BigDecimal("1.00"));
+        product.setCategoryId(99999);
+        when(categoryRepository.existsById(99999)).thenReturn(false);
+        assertThrows(org.springframework.web.server.ResponseStatusException.class,
+                () -> productService.create(product));
+        verifyNoInteractions(productRepository);
     }
 }

@@ -7,7 +7,9 @@ package org.yearup.models.authentication;
  */
 public class LoginDto {
 
+   @jakarta.validation.constraints.NotBlank
    private String username;
+   @jakarta.validation.constraints.NotBlank
    private String password;
 
    public String getUsername() {
@@ -28,9 +30,6 @@ public class LoginDto {
 
    @Override
    public String toString() {
-      return "LoginDTO{" +
-              "username='" + username + '\'' +
-              ", password='" + password + '\'' +
-              '}';
+       return "LoginDto[credentials redacted]";
    }
 }

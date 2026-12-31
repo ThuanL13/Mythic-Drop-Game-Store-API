@@ -30,6 +30,15 @@ class ShoppingCartServiceTest
     @Mock
     private ProductService productService;
 
+    @Mock
+    private org.yearup.repository.UserRepository userRepository;
+
+    @org.junit.jupiter.api.BeforeEach
+    void allowCustomerLock() {
+        lenient().when(userRepository.findByIdForUpdate(anyInt())).thenAnswer(call ->
+                java.util.Optional.of(new org.yearup.models.User(call.getArgument(0), "test", "test", "ROLE_USER")));
+    }
+
     // Inject the mocked dependencies into the service being tested.
     @InjectMocks
     private ShoppingCartService shoppingCartService;
@@ -975,5 +984,14 @@ class ShoppingCartServiceTest
 
         // Verify that product inventory was not accessed.
         verifyNoInteractions(productService);
+    }
+
+    @Test
+    void addProduct_whenCustomerMissing_shouldRejectBeforeWriting() {
+        when(userRepository.findByIdForUpdate(99999)).thenReturn(java.util.Optional.empty());
+        var error = assertThrows(ResponseStatusException.class,
+                () -> shoppingCartService.addProduct(99999, 1));
+        assertEquals(HttpStatus.UNAUTHORIZED, error.getStatusCode());
+        verifyNoInteractions(shoppingCartRepository, productService);
     }
 }

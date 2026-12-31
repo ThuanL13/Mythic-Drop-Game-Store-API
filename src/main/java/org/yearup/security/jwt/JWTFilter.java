@@ -24,10 +24,12 @@ public class JWTFilter extends GenericFilterBean {
 
     public static final String AUTHORIZATION_HEADER = "Authorization";
 
-    private TokenProvider tokenProvider;
+    private final TokenProvider tokenProvider;
+    private final org.springframework.security.core.userdetails.UserDetailsService users;
 
-    public JWTFilter(TokenProvider tokenProvider) {
+    public JWTFilter(TokenProvider tokenProvider, org.springframework.security.core.userdetails.UserDetailsService users) {
         this.tokenProvider = tokenProvider;
+        this.users = users;
     }
 
     @Override
@@ -38,9 +40,15 @@ public class JWTFilter extends GenericFilterBean {
         String requestURI = httpServletRequest.getRequestURI();
 
         if (StringUtils.hasText(jwt) && tokenProvider.validateToken(jwt)) {
-            Authentication authentication = tokenProvider.getAuthentication(jwt);
-            SecurityContextHolder.getContext().setAuthentication(authentication);
-            LOG.debug("set Authentication to custom security context for '{}', uri: {}", authentication.getName(), requestURI);
+            try {
+                Authentication signed = tokenProvider.getAuthentication(jwt);
+                var current = users.loadUserByUsername(signed.getName());
+                Authentication authentication = new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(
+                        current, null, current.getAuthorities());
+                SecurityContextHolder.getContext().setAuthentication(authentication);
+            } catch (org.springframework.security.core.AuthenticationException | io.jsonwebtoken.JwtException ex) {
+                SecurityContextHolder.clearContext();
+            }
         } else {
             LOG.debug("no valid JWT token found, uri: {}", requestURI);
         }

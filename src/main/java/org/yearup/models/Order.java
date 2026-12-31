@@ -23,7 +23,7 @@ public class Order {
     private LocalDateTime date;
 
     // Stores a copy of the customer's shipping address.
-    @Column(name = "address", nullable = false, length = 100)
+    @Column(name = "address", nullable = false, length = 200)
     private String address;
 
     @Column(name = "city", nullable = false, length = 50)

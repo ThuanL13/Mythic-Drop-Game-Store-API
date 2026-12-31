@@ -17,7 +17,7 @@ public class User {
    @Column(name = "user_id")
    private int id;
 
-   @Column(name = "username")
+   @Column(name = "username", nullable = false, length = 50, unique = true)
    private String username;
 
    @JsonIgnore

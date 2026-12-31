@@ -348,4 +348,12 @@ class CategoryServiceTest
         // Verify that no deletion was attempted.
         verify(categoryRepository, never()).delete(any(Category.class));
     }
+
+    @Test
+    void create_whenBlankName_shouldReject() {
+        var category = new Category(0, "  ", "QA");
+        var error = assertThrows(ResponseStatusException.class, () -> categoryService.create(category));
+        assertEquals(HttpStatus.BAD_REQUEST, error.getStatusCode());
+        verifyNoInteractions(categoryRepository);
+    }
 }

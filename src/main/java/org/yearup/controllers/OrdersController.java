@@ -15,7 +15,6 @@ import java.security.Principal;
 // Handles HTTP requests related to customer orders.
 @RestController
 @RequestMapping("/orders")
-@CrossOrigin
 @PreAuthorize("isAuthenticated()")
 public class OrdersController {
     private final OrderService orderService;

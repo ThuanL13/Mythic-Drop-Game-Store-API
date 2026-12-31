@@ -13,7 +13,6 @@ import java.security.Principal;
 
 @RestController
 @RequestMapping("/cart")
-@CrossOrigin
 @PreAuthorize("isAuthenticated()")
 public class ShoppingCartController {
     private final ShoppingCartService shoppingCartService;

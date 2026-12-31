@@ -13,7 +13,6 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/orders")
-@CrossOrigin
 @PreAuthorize("isAuthenticated()")
 public class OrderHistoryController {
     private final UserService users;

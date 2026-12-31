@@ -172,7 +172,7 @@ public class OrderService {
         }
 
         validateShippingField(
-                profile.getAddress(), "Address", 100);
+                profile.getAddress(), "Address", 200);
 
         validateShippingField(
                 profile.getCity(), "City", 50);

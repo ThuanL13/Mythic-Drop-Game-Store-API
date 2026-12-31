@@ -33,6 +33,7 @@ public class CategoryService
     }
     public Category create(Category category)
     {
+        validate(category);
         // Reset the ID so the database generates a new one.
         category.setCategoryId(0);
 
@@ -44,12 +45,21 @@ public class CategoryService
         // Find the existing category or throw a 404 exception.
         Category existingCategory = getById(categoryId);
 
+        validate(category);
         // Update the existing category's information.
         existingCategory.setName(category.getName());
         existingCategory.setDescription(category.getDescription());
 
         // Save the updated category to the database.
         return categoryRepository.save(existingCategory);
+    }
+    private void validate(Category category) {
+        if (category == null || category.getName() == null || category.getName().isBlank() ||
+                category.getName().length() > 100 ||
+                (category.getDescription() != null &&
+                 category.getDescription().getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 65535)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid category information");
+        }
     }
     public void delete(int categoryId)
     {

@@ -2,7 +2,7 @@
 -- MYTHIC DROP - EXPANDED INVENTORY
 -- =====================================================
 -- Adds new inventory to the existing Mythic Drop database.
--- Preserves existing products, customers, carts and orders.
+-- Retains product IDs, customers, carts and orders.
 -- =====================================================
 
 -- ============================================================
@@ -41,7 +41,7 @@
 --
 -- Safety:
 --   This script does not drop or truncate existing tables.
---   Existing products are preserved.
+--   Section 8B updates five starter listings in place.
 --   Duplicate checks allow sequential script reruns.
 --   Product prices and stock quantities are demonstration data.
 --
@@ -1614,6 +1614,104 @@ WHERE NOT EXISTS (
 
 -- Only counts the final 72-item batch. A complete rerun should return zero.
 SELECT ROW_COUNT() AS new_batch_products;
+
+-- ============================================================
+-- SECTION 8B: ACCESSORY VARIANTS
+-- Match all five starter rows by original catalog data, never by assumed IDs.
+-- If an original is missing or ambiguous, skip the entire conversion.
+-- Existing orders and carts retain their product IDs. Run without concurrent edits.
+SET @md_white = (
+    SELECT CASE WHEN COUNT(*) = 1 THEN MIN(p.product_id) END
+    FROM products p JOIN categories c ON c.category_id = p.category_id
+    WHERE c.name = 'Gaming Accessories'
+      AND p.name = 'Xbox Wireless Controller'
+      AND p.image_url = 'xbox-controller.jpg'
+      AND p.description = 'Official wireless controller for Xbox Series X|S.'
+);
+SET @md_blue = (
+    SELECT CASE WHEN COUNT(*) = 1 THEN MIN(p.product_id) END
+    FROM products p JOIN categories c ON c.category_id = p.category_id
+    WHERE c.name = 'Gaming Accessories'
+      AND p.name = 'Xbox Wireless Controller'
+      AND p.image_url = 'xbox-controller.jpg'
+      AND p.description = 'Official Xbox wireless controller with enhanced grip.'
+);
+SET @md_red = (
+    SELECT CASE WHEN COUNT(*) = 1 THEN MIN(p.product_id) END
+    FROM products p JOIN categories c ON c.category_id = p.category_id
+    WHERE c.name = 'Gaming Accessories'
+      AND p.name = 'Xbox Wireless Controller'
+      AND p.image_url = 'xbox-controller.jpg'
+      AND p.description = 'Premium Xbox controller for competitive gaming.'
+);
+SET @md_black = (
+    SELECT CASE WHEN COUNT(*) = 1 THEN MIN(p.product_id) END
+    FROM products p JOIN categories c ON c.category_id = p.category_id
+    WHERE c.name = 'Gaming Accessories'
+      AND p.name = 'Gaming Mousepad XL'
+      AND p.image_url = 'xl-mousepad.jpg'
+      AND p.description = 'Extra large mousepad for gaming setups.'
+);
+SET @md_map = (
+    SELECT CASE WHEN COUNT(*) = 1 THEN MIN(p.product_id) END
+    FROM products p JOIN categories c ON c.category_id = p.category_id
+    WHERE c.name = 'Gaming Accessories'
+      AND p.name = 'Gaming Mousepad XL'
+      AND p.image_url = 'xl-mousepad.jpg'
+      AND p.description = 'Professional XL mousepad for gaming.'
+);
+
+-- Do not introduce a conflicting name or filename on a customized store.
+SET @md_ready = (
+    SELECT COUNT(*) = 0 FROM products
+    WHERE name IN ('Xbox Wireless Controller - Robot White', 'Xbox Wireless Controller - Shock Blue', 'Xbox Wireless Controller - Pulse Red', 'Gaming Mousepad XL - Classic Black', 'Gaming Mousepad XXL - World Map')
+       OR image_url IN ('xbox-controller-shock-blue.jpg', 'xbox-controller-pulse-red.jpg', 'mousepad-xxl-world-map.jpg')
+);
+SET @md_ready = @md_ready AND @md_white IS NOT NULL AND
+    @md_blue IS NOT NULL AND
+    @md_red IS NOT NULL AND
+    @md_black IS NOT NULL AND
+    @md_map IS NOT NULL;
+
+UPDATE products
+SET name = CASE product_id
+        WHEN @md_white THEN 'Xbox Wireless Controller - Robot White'
+        WHEN @md_blue THEN 'Xbox Wireless Controller - Shock Blue'
+        WHEN @md_red THEN 'Xbox Wireless Controller - Pulse Red'
+        WHEN @md_black THEN 'Gaming Mousepad XL - Classic Black'
+        WHEN @md_map THEN 'Gaming Mousepad XXL - World Map'
+        ELSE name END,
+    description = CASE product_id
+        WHEN @md_white THEN 'Robot White controller with black accents for Xbox Series X|S.'
+        WHEN @md_blue THEN 'Shock Blue controller with black thumbsticks and a hybrid D-pad for Xbox Series X|S.'
+        WHEN @md_red THEN 'Pulse Red controller with contrasting black controls for Xbox Series X|S.'
+        WHEN @md_black THEN 'An extended black surface with room for your keyboard and mouse.'
+        WHEN @md_map THEN 'A dark world-map desk mat with a wide surface for your keyboard and mouse.'
+        ELSE description END,
+    image_url = CASE product_id
+        WHEN @md_white THEN 'xbox-controller.jpg'
+        WHEN @md_blue THEN 'xbox-controller-shock-blue.jpg'
+        WHEN @md_red THEN 'xbox-controller-pulse-red.jpg'
+        WHEN @md_black THEN 'xl-mousepad.jpg'
+        WHEN @md_map THEN 'mousepad-xxl-world-map.jpg'
+        ELSE image_url END
+WHERE product_id IN (@md_white, @md_blue, @md_red, @md_black, @md_map)
+  AND @md_ready = 1;
+
+SELECT ROW_COUNT() AS variants_updated;
+
+SELECT product_id, name, image_url, price, stock
+FROM products
+WHERE image_url IN ('xbox-controller.jpg', 'xbox-controller-shock-blue.jpg', 'xbox-controller-pulse-red.jpg', 'xl-mousepad.jpg', 'mousepad-xxl-world-map.jpg')
+ORDER BY product_id;
+
+SELECT image_url, COUNT(*) AS uses_per_photo
+FROM products
+GROUP BY image_url
+HAVING COUNT(*) > 1;
+
+SELECT COUNT(*) AS products, COUNT(DISTINCT image_url) AS unique_image_paths
+FROM products;
 
 -- ============================================================
 -- SECTION 9: INVENTORY VERIFICATION

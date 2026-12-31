@@ -10,7 +10,7 @@ The Spring Boot API uses MySQL and defaults to the `videogamestore` schema. The 
 | Original 62 products | Expansion only | 264 products in 9 categories |
 | Previous 192 products | Expansion only | 72 added |
 | Earlier 216 products | Expansion only | 48 added |
-| Complete 264 products | No import needed | A sequential rerun adds zero |
+| 264 products with shared accessory images | Run Section 8B in a transaction, or rerun the expansion | 264 distinct image paths |
 
 **The base initializer `create_database_videogamestore.sql` drops the entire database.** Use it only for a fresh disposable installation. It creates seven tables, demonstration accounts and 62 products. Keep private backups outside Git.
 
@@ -51,6 +51,6 @@ FROM categories c LEFT JOIN products p ON p.category_id = c.category_id
 GROUP BY c.category_id, c.name ORDER BY c.category_id;
 ```
 
-Section 9 reports duplicate names and orphaned products. The original data includes three Xbox Wireless Controller records and two Gaming Mousepad XL records. Retain them to preserve IDs referenced by carts and order lines. Expect no duplicate category names or orphaned products.
+Section 9 reports duplicate names and orphaned products. Section 8B assigns distinct names, descriptions and photos to the three Xbox controllers and two mousepads. All five original product IDs, prices, stock and featured flags stay unchanged. A successful first conversion updates five rows. A rerun updates zero. If zero rows change and duplicate filenames remain, check for edited starter descriptions or conflicting variant names before proceeding. Historical receipts that look up current names will show the new labels. Expect no duplicate category names or orphaned products.
 
 Prices, featured flags and starting stock are demonstration values. Purchases change stock. Keep customer profiles, purchases, private credentials and local database dumps out of the repository.

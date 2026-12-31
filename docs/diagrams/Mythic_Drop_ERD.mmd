@@ -1,0 +1,66 @@
+%% Mythic Drop physical ERD | shopping_cart UNIQUE(user_id, product_id)
+erDiagram
+    users {
+        int user_id PK "AI"
+        varchar(50) username UK
+        varchar(255) hashed_password
+        varchar(50) role
+    }
+    profiles {
+        int user_id PK, FK
+        varchar(50) first_name
+        varchar(50) last_name
+        varchar(20) phone
+        varchar(200) email
+        varchar(200) address
+        varchar(50) city
+        varchar(50) state
+        varchar(20) zip
+    }
+    categories {
+        int category_id PK "AI"
+        varchar(100) name
+        text description "NULL"
+    }
+    products {
+        int product_id PK "AI"
+        varchar(100) name
+        decimal price "DECIMAL(10,2)"
+        int category_id FK
+        text description "NULL"
+        varchar(20) subcategory "NULL"
+        varchar(200) image_url "NULL"
+        int stock
+        bool featured
+    }
+    orders {
+        int order_id PK "AI"
+        int user_id FK
+        datetime date
+        varchar(200) address
+        varchar(50) city
+        varchar(50) state
+        varchar(20) zip
+        decimal shipping_amount "DECIMAL(10,2)"
+    }
+    order_line_items {
+        int order_line_item_id PK "AI"
+        int order_id FK
+        int product_id FK
+        decimal sales_price "DECIMAL(10,2)"
+        int quantity
+        decimal discount "DECIMAL(10,2)"
+    }
+    shopping_cart {
+        int cart_item_id PK "AI"
+        int user_id FK
+        int product_id FK
+        int quantity
+    }
+    users ||--o| profiles : "user_id"
+    categories ||--o{ products : "category_id"
+    users ||--o{ orders : "user_id"
+    orders ||--o{ order_line_items : "order_id"
+    products ||--o{ order_line_items : "product_id"
+    users ||--o{ shopping_cart : "user_id"
+    products ||--o{ shopping_cart : "product_id"
